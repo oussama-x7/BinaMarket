@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 
+import './profileScreen/widgets/settingsSection.dart';
+
 void main() {
-  runApp(const MainApp());
+  runApp(const Myapp());
 }
 
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
+class Myapp extends StatelessWidget {
+  const Myapp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(body: Center(child: Text('Hello World!'))),
+    return MaterialApp(
+      home: SettingsSection(title: 'Oussama', children: []),
     );
   }
 }
