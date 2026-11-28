@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 class ProfileScreenLogic extends ChangeNotifier {
   bool _notificationsEnabled = true;
   String _selectedLanguage = 'en';
+  String _selectedWilaya = '43 - Mila (northeastern Algeria)';
 
   bool get notificationsEnabled => _notificationsEnabled;
-  String get selectedLanguge => _selectedLanguage;
+  String get selectedLanguage => _selectedLanguage;
+  String get selectedWilaya => _selectedWilaya;
 
   String get languageCodeBadge => _selectedLanguage.toUpperCase();
 
@@ -19,6 +21,12 @@ class ProfileScreenLogic extends ChangeNotifier {
       default:
         return 'English (LTR)';
     }
+  }
+
+  void setWilaya(String wilaya) {
+    if (_selectedWilaya == wilaya) return;
+    _selectedWilaya = wilaya;
+    notifyListeners();
   }
 
   void toggleNotifications(bool value) {

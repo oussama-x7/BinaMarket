@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import './profileScreen/widgets/settingsSection.dart';
+import 'theme/theme.dart';
+import 'profileScreen/ProfileScreen.dart';
 
 void main() {
   runApp(const Myapp());
@@ -12,7 +13,9 @@ class Myapp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      home: SettingsSection(title: 'Oussama', children: []),
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      home: const ProfileScreen(),
     );
   }
 }

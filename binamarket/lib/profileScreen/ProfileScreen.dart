@@ -34,7 +34,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => Languagebottomsheet(
-        currentLanguage: _logic_selectedLanguage,
+        currentLanguage: _logic.selectedLanguage,
         onLanguageChanged: _logic.setLanguage,
       ),
     );
@@ -162,9 +162,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             SettingsRow(
                               icon: Icons.map,
                               title: 'Default Wilaya',
-                              subtitle: '43 - Mila (northeastern Algeria)',
+                              subtitle: _logic.selectedWilaya,
                               trailing: _chevron,
-                              onTap: _logic.onSelectedWilaya,
+                              onTap: _logic.onSelectWilaya,
                             ),
 
                             SettingsRow(
@@ -289,4 +289,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
   }
+
+  Widget get _chevron =>
+      const Icon(Icons.chevron_right, color: AppColors.muted, size: 20);
+
+  Widget _buildBadge(TextTheme textTheme, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainer,
+        borderRadius: BorderRadius.circular(999),
+      ),
+
+      child: Text(
+        text,
+        style: textTheme.labelSmall?.copyWith(
+          color: AppColors.muted,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _ChevronLinePainter extends CustomPainter {
+  final Color color;
+  const _ChevronLinePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.4
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    final path = Path()..moveTo(0, size.height);
+    const step = 10.0;
+    bool up = true;
+    for (double x = step / 2; x <= size.width; x += step / 2) {
+      path.lineTo(x, up ? 0 : size.height);
+      up = !up;
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ChevronLinePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
