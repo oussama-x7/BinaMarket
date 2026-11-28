@@ -34,17 +34,17 @@ class LivraisonLogic extends ChangeNotifier {
 
   final List<CartItem> _items = [
     CartItem(
-      name: 'Ciment CPJ 42.5 (50 kg)',
+      name: 'CPJ 42.5 Cement (50 kg)',
       price: 1250,
-      unit: 'sac',
-      quantityLabel: 'Quantité requise',
+      unit: 'bag',
+      quantityLabel: 'Required quantity',
       quantity: 420,
     ),
     CartItem(
-      name: 'Sable lavé de carrière (0/4)',
+      name: 'Washed Quarry Sand (0/4)',
       price: 2800,
       unit: 'm³',
-      quantityLabel: 'Volume de chargement',
+      quantityLabel: 'Loading volume',
       quantity: 45,
     ),
   ];

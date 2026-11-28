@@ -40,80 +40,22 @@ class _PremiumScreenState extends State<PremiumScreen> {
       animation: _logic,
       builder: (context, _) => Scaffold(
         backgroundColor: AppColors.surface,
-        appBar: _buildAppBar(),
-        body: Column(
-          children: [
-            _buildFrameSwitcher(),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                child: _logic.frame == PremiumScreenFrame.catalogue
-                    ? _buildCatalogue(key: const ValueKey('catalogue'))
-                    : _buildRequestForm(key: const ValueKey('request')),
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildFrameSwitcher(),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: _logic.frame == PremiumScreenFrame.catalogue
+                      ? _buildCatalogue(key: const ValueKey('catalogue'))
+                      : _buildRequestForm(key: const ValueKey('request')),
+                ),
               ),
-            ),
-          ],
-        ),
-        bottomNavigationBar: _buildBottomNavigation(),
-      ),
-    );
-  }
-
-  PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      toolbarHeight: 64,
-      titleSpacing: 16,
-      title: Row(
-        children: [
-          Flexible(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceLow,
-                borderRadius: BorderRadius.circular(28),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.account_balance_outlined,
-                    color: AppColors.casbah,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      'Villa – Boumerdès',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.expand_more, size: 18),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          _pill('35 W', background: AppColors.ochreFixed),
-        ],
-      ),
-      actions: [
-        IconButton(
-          tooltip: 'Notifications',
-          onPressed: widget.onNotificationsTap,
-          icon: const Icon(Icons.notifications_none, color: AppColors.muted),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(right: 16),
-          child: CircleAvatar(
-            radius: 16,
-            backgroundColor: AppColors.primary,
-            child: const Icon(Icons.person, size: 18, color: AppColors.white),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -134,14 +76,14 @@ class _PremiumScreenState extends State<PremiumScreen> {
                 children: [
                   Expanded(
                     child: _frameButton(
-                      label: 'Catalogue Experts',
+                      label: 'Experts Catalog',
                       active: showingCatalogue,
                       onTap: _logic.showCatalogue,
                     ),
                   ),
                   Expanded(
                     child: _frameButton(
-                      label: 'Fiche Demande',
+                      label: 'Request Form',
                       active: !showingCatalogue,
                       showDot: true,
                       onTap: _logic.showRequestForm,
@@ -155,7 +97,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
           const Icon(Icons.verified, size: 16, color: AppColors.muted),
           const SizedBox(width: 4),
           Text(
-            'AGRÉÉ DPA',
+            'DPA CERTIFIED',
             style: Theme.of(context).textTheme.labelSmall
                 ?.copyWith(color: AppColors.muted, letterSpacing: 0.5),
           ),
@@ -248,13 +190,13 @@ class _PremiumScreenState extends State<PremiumScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Faites appel à des experts',
+            'Work with Certified Experts',
             style: Theme.of(context).textTheme.headlineSmall
                 ?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
           Text(
-            'Accompagnement agréé pour sécuriser vos plans, la conformité technique et votre budget de construction.',
+            'Certified support to secure your blueprints, technical compliance, and construction budget.',
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: AppColors.muted, height: 1.4),
           ),
@@ -267,9 +209,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
             ),
             child: Row(
               children: [
-                _trustMetric('100%', 'Ordre Architectes', AppColors.casbah),
-                _trustMetric('24h', 'Délai Réponse', AppColors.terracotta),
-                _trustMetric('0 DA', 'Devis Préalable', AppColors.ochre),
+                _trustMetric('100%', 'Architects Board', AppColors.casbah),
+                _trustMetric('24h', 'Response Time', AppColors.terracotta),
+                _trustMetric('0 DA', 'Initial Quote', AppColors.ochre),
               ],
             ),
           ),
@@ -307,7 +249,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
           children: [
             Expanded(
               child: Text(
-                'Nos Prestations Clés',
+                'Our Key Services',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
@@ -444,13 +386,13 @@ class _PremiumScreenState extends State<PremiumScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Professionnels recommandés',
+                    'Recommended Professionals',
                     style: Theme.of(context).textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Boumerdès (35) & Alger (16)',
+                    'Boumerdès (35) & Algiers (16)',
                     style: Theme.of(context).textTheme.bodySmall
                         ?.copyWith(color: AppColors.muted),
                   ),
@@ -602,7 +544,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
               FilledButton.icon(
                 onPressed: () => _logic.requestProfessional(professional),
                 icon: const Icon(Icons.arrow_forward, size: 16),
-                label: const Text('Demander'),
+                label: const Text('Request'),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.terracotta,
                   foregroundColor: AppColors.white,
@@ -674,7 +616,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'SERVICE PERSONNALISÉ',
+                        'CUSTOM SERVICE',
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: AppColors.terracottaDeep,
                           letterSpacing: 0.8,
@@ -683,21 +625,21 @@ class _PremiumScreenState extends State<PremiumScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Demander un expert',
+                        'Request an Expert',
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                     ],
                   ),
                 ),
                 IconButton.filledTonal(
-                  tooltip: 'Fermer',
+                  tooltip: 'Close',
                   onPressed: _logic.showCatalogue,
                   icon: const Icon(Icons.close),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            _fieldLabel('Prestation sélectionnée'),
+            _fieldLabel('Selected service'),
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -717,7 +659,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                     ),
                   ),
                   _pill(
-                    'DPA Agréé',
+                    'DPA Certified',
                     background: AppColors.surfaceHigh,
                     foreground: AppColors.casbah,
                   ),
@@ -725,7 +667,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            _fieldLabel('Chantier concerné'),
+            _fieldLabel('Target project'),
             const SizedBox(height: 6),
             DropdownButtonFormField<String>(
               initialValue: _logic.selectedProject,
@@ -742,9 +684,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
             const SizedBox(height: 14),
             Row(
               children: [
-                Expanded(child: _fieldLabel('Précisions sur votre besoin')),
+                Expanded(child: _fieldLabel('Details about your needs')),
                 Text(
-                  'Exemple modifiable',
+                  'Editable example',
                   style: Theme.of(context).textTheme.labelSmall
                       ?.copyWith(color: AppColors.muted),
                 ),
@@ -758,12 +700,12 @@ class _PremiumScreenState extends State<PremiumScreen> {
               maxLines: 5,
               textCapitalization: TextCapitalization.sentences,
               decoration: _inputDecoration(
-                hintText: 'Décrivez brièvement votre besoin',
+                hintText: 'Briefly describe your needs',
                 fillColor: AppColors.surfaceLow,
               ),
             ),
             const SizedBox(height: 14),
-            _fieldLabel('Mode de rappel préféré'),
+            _fieldLabel('Preferred callback method'),
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.all(4),
@@ -808,7 +750,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Le tarif est communiqué directement et sans engagement par le professionnel certifié avant toute intervention.',
+                      'Pricing is provided directly with no obligation by the certified professional before any work begins.',
                       style: Theme.of(context).textTheme.bodySmall
                           ?.copyWith(color: AppColors.muted, height: 1.35),
                     ),
@@ -822,7 +764,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
               child: FilledButton.icon(
                 onPressed: _submitRequest,
                 icon: const Icon(Icons.send, size: 18),
-                label: const Text('Envoyer la demande'),
+                label: const Text('Send Request'),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.terracotta,
                   foregroundColor: AppColors.white,
@@ -932,12 +874,12 @@ class _PremiumScreenState extends State<PremiumScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Demande envoyée !',
+                      'Request Sent!',
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Un professionnel agréé vous contactera sous 24h ouvrées.',
+                      'A certified professional will contact you within 24 business hours.',
                     ),
                   ],
                 ),
@@ -945,83 +887,12 @@ class _PremiumScreenState extends State<PremiumScreen> {
             ],
           ),
           action: SnackBarAction(
-            label: 'FERMER',
+            label: 'CLOSE',
             textColor: AppColors.ochreFixed,
             onPressed: () {},
           ),
         ),
       );
-  }
-
-  Widget _buildBottomNavigation() {
-    return SafeArea(
-      top: false,
-      child: Container(
-        height: 64,
-        decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.96),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.mineral.withValues(alpha: 0.08),
-              blurRadius: 12,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _navigationItem(Icons.architecture, 'Projet', widget.onProjectTap),
-            _navigationItem(Icons.storefront, 'Marché', widget.onMarketTap),
-            _navigationItem(Icons.star, 'Premium', null, active: true),
-            _navigationItem(
-              Icons.person_outline,
-              'Profil',
-              widget.onProfileTap,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _navigationItem(
-    IconData icon,
-    String label,
-    VoidCallback? onTap, {
-    bool active = false,
-  }) {
-    final color = active ? AppColors.casbah : AppColors.muted;
-    return SizedBox(
-      width: 72,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 22, color: color),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: color,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Container(
-              width: 4,
-              height: 4,
-              decoration: BoxDecoration(
-                color: active ? AppColors.terracotta : Colors.transparent,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   Widget _pill(

@@ -65,36 +65,36 @@ class PremiumRequest {
 class PremiumScreenLogic extends ChangeNotifier {
   static const List<String> projects = [
     'Villa – Boumerdès (Lot B-14)',
-    'Immeuble R+3 – Bab Ezzouar (Lot A-02)',
-    'Autre terrain non renseigné',
+    'R+3 Building – Bab Ezzouar (Lot A-02)',
+    'Other unlisted site',
   ];
 
   static const List<PremiumService> services = [
     PremiumService(
-      name: 'Plans architecturaux',
-      description: 'Conception de plans de masse, façades et permis de construire conformes DPA.',
-      actionLabel: 'Consulter',
+      name: 'Architectural Plans',
+      description: 'Site plans, facades, and DPA-compliant building permits.',
+      actionLabel: 'Consult',
       icon: Icons.draw_outlined,
       professionalName: 'Amine Kaci',
     ),
     PremiumService(
-      name: 'Conception 3D',
-      description: "Rendu volumétrique photoréaliste et optimisation de l'ensoleillement Casbah.",
-      actionLabel: 'Explorer',
+      name: '3D Design',
+      description: 'Photorealistic 3D rendering and Casbah sunlight optimization.',
+      actionLabel: 'Explore',
       icon: Icons.view_in_ar_outlined,
       professionalName: 'Amine Kaci',
     ),
     PremiumService(
-      name: 'Consultation professionnelle',
-      description: "Visite d'expertise sur votre terrain et étude de sol par ingénieur certifié.",
-      actionLabel: 'Programmer',
+      name: 'Professional Consultation',
+      description: 'On-site expert visit and soil study by a certified engineer.',
+      actionLabel: 'Schedule',
       icon: Icons.engineering_outlined,
       professionalName: 'Yacine Benali',
     ),
     PremiumService(
-      name: 'Estimation détaillée des coûts',
-      description: 'Métré quantitatif précis et bordereau des prix unitaires wilaya actualisé.',
-      actionLabel: 'Calculer',
+      name: 'Detailed Cost Estimation',
+      description: 'Accurate quantity takeoff and updated wilaya unit price schedule.',
+      actionLabel: 'Calculate',
       icon: Icons.calculate_outlined,
       professionalName: 'Samia Mansouri',
     ),
@@ -106,38 +106,38 @@ class PremiumScreenLogic extends ChangeNotifier {
       initials: 'AK',
       rating: 4.9,
       reviewCount: 28,
-      role: 'Architecte DPA agréé Ordre',
-      location: 'Wilaya 16 - Alger & 35 - Boumerdès',
-      expertise: 'Plans de permis · Suivi de chantier · Modélisation 3D',
-      availability: 'Disponible dès lundi',
-      serviceName: 'Plans architecturaux',
+      role: 'Board-Certified DPA Architect',
+      location: 'Wilaya 16 - Algiers & 35 - Boumerdès',
+      expertise: 'Permit plans · Site supervision · 3D modeling',
+      availability: 'Available Monday',
+      serviceName: 'Architectural Plans',
     ),
     PremiumProfessional(
       name: 'Yacine Benali',
       initials: 'YB',
       rating: 5.0,
       reviewCount: 42,
-      role: 'Ingénieur en Génie Civil (CTC)',
+      role: 'Civil Engineering Specialist (CTC)',
       location: 'Wilaya 35 - Boumerdès (Local)',
-      expertise: 'Calcul structure · Ferraillage · Suivi fondations',
-      availability: 'Déplacement sur site',
-      serviceName: 'Consultation professionnelle',
+      expertise: 'Structural calc · Rebar · Foundation inspection',
+      availability: 'On-site visits',
+      serviceName: 'Professional Consultation',
     ),
     PremiumProfessional(
       name: 'Samia Mansouri',
       initials: 'SM',
       rating: 4.8,
       reviewCount: 19,
-      role: 'Économiste de la construction',
-      location: "Toute l'Algérie (À distance)",
-      expertise: 'Audit budgétaire · Bordereaux prix · Optimisation métrés',
-      availability: 'Dossier sous 48h',
-      serviceName: 'Estimation détaillée des coûts',
+      role: 'Construction Quantity Surveyor',
+      location: 'All Algeria (Remote)',
+      expertise: 'Budget audit · Price schedules · Quantity optimization',
+      availability: 'Report in 48h',
+      serviceName: 'Detailed Cost Estimation',
     ),
   ];
 
   static const String initialBrief =
-      "Je souhaite réviser les plans du R+1 et adapter la toiture terrasse selon les normes d'ensoleillement de Boumerdès.";
+      'I would like to review the 1st-floor plans and adapt the flat roof to Boumerdès sunlight standards.';
 
   PremiumScreenFrame _frame = PremiumScreenFrame.catalogue;
   PremiumContactMode _contactMode = PremiumContactMode.phone;

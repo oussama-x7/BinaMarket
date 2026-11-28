@@ -28,68 +28,10 @@ class _LivraisonState extends State<Livraison> {
       animation: _logic,
       builder: (context, _) => Scaffold(
         backgroundColor: AppColors.surface,
-        appBar: _buildAppBar(),
-        body: _logic.isEmpty ? _buildEmptyCart() : _buildCart(),
-        bottomNavigationBar: _buildBottomNavigation(),
-      ),
-    );
-  }
-
-  PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      toolbarHeight: 64,
-      titleSpacing: 16,
-      title: Row(
-        children: [
-          Flexible(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceLow,
-                borderRadius: BorderRadius.circular(28),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.account_balance_outlined,
-                    color: AppColors.casbah,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      'Villa – Boumerdès',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.expand_more, size: 18),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          _pill('35 W', background: AppColors.ochreFixed),
-        ],
-      ),
-      actions: [
-        IconButton(
-          tooltip: 'Notifications',
-          onPressed: () {},
-          icon: const Icon(Icons.notifications_none, color: AppColors.muted),
+        body: SafeArea(
+          child: _logic.isEmpty ? _buildEmptyCart() : _buildCart(),
         ),
-        Padding(
-          padding: const EdgeInsets.only(right: 16),
-          child: CircleAvatar(
-            radius: 16,
-            backgroundColor: AppColors.primary,
-            child: const Icon(Icons.person, size: 18, color: AppColors.white),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -115,7 +57,7 @@ class _LivraisonState extends State<Livraison> {
             onPressed: _showConfirmation,
             icon: const Icon(Icons.arrow_forward, size: 20),
             label: Text(
-              'Confirmer la commande (${_formatAmount(_logic.orderTotal)} DA)',
+              'Confirm Order (${_formatAmount(_logic.orderTotal)} DA)',
             ),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.terracotta,
@@ -138,11 +80,11 @@ class _LivraisonState extends State<Livraison> {
           children: [
             Expanded(
               child: Text(
-                'Mon Panier Chantier',
+                'My Site Cart',
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
             ),
-            _pill('ÉTAPE 1/2', background: AppColors.ochreFixed),
+            _pill('STEP 1/2', background: AppColors.ochreFixed),
           ],
         ),
         const SizedBox(height: 10),
@@ -155,7 +97,7 @@ class _LivraisonState extends State<Livraison> {
             Flexible(
               flex: 2,
               child: Text(
-                '1. Récapitulatif & Livraison',
+                '1. Summary & Delivery',
                 style: Theme.of(context).textTheme.labelMedium
                     ?.copyWith(color: AppColors.muted),
               ),
@@ -192,7 +134,7 @@ class _LivraisonState extends State<Livraison> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      'Dépôt Zemmouri, Boumerdès',
+                      'Zemmouri Depot, Boumerdès',
                       style: Theme.of(context).textTheme.bodySmall
                           ?.copyWith(color: AppColors.muted),
                     ),
@@ -201,7 +143,7 @@ class _LivraisonState extends State<Livraison> {
               ),
               const SizedBox(width: 8),
               _pill(
-                'Vérifié',
+                'Verified',
                 background: AppColors.surfaceLow,
                 foreground: AppColors.casbah,
                 icon: Icons.verified,
@@ -270,20 +212,20 @@ class _LivraisonState extends State<Livraison> {
               ),
               _quantityButton(
                 icon: Icons.remove,
-                label: 'Diminuer ${item.name}',
+                label: 'Decrease ${item.name}',
                 onPressed: () => _logic.decreaseQuantity(item),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Text(
-                  '${item.quantity} ${item.unit == 'sac' ? 'sacs' : 'm³'}',
+                  '${item.quantity} ${item.unit == 'bag' ? 'bags' : 'm³'}',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.labelLarge,
                 ),
               ),
               _quantityButton(
                 icon: Icons.add,
-                label: 'Augmenter ${item.name}',
+                label: 'Increase ${item.name}',
                 primary: true,
                 onPressed: () => _logic.increaseQuantity(item),
               ),
@@ -334,7 +276,7 @@ class _LivraisonState extends State<Livraison> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Mode de réception',
+                  'Delivery Method',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
@@ -365,17 +307,17 @@ class _LivraisonState extends State<Livraison> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'CHANTIER DE DESTINATION',
+                            'DESTINATION SITE',
                             style: Theme.of(context).textTheme.labelSmall
                                 ?.copyWith(color: AppColors.muted),
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            'Wilaya 35 - Boumerdès, Commune Zemmouri',
+                            'Wilaya 35 - Boumerdès, Zemmouri',
                             style: Theme.of(context).textTheme.titleSmall,
                           ),
                           Text(
-                            'Chantier Lot B-14 (Villa individuelle)',
+                            'Site Lot B-14 (Individual Villa)',
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: AppColors.muted),
                           ),
@@ -386,7 +328,7 @@ class _LivraisonState extends State<Livraison> {
                 ),
                 const SizedBox(height: 10),
                 _pill(
-                  'Livraison disponible par camion benne 15t',
+                  '15t dump truck delivery available',
                   background: AppColors.white,
                   icon: Icons.circle,
                   iconSize: 8,
@@ -404,15 +346,15 @@ class _LivraisonState extends State<Livraison> {
               children: [
                 _deliveryOption(
                   method: DeliveryMethod.direct,
-                  title: 'Livraison directe sur chantier',
-                  detail: 'Délai estimé : 24 à 48h',
+                  title: 'Direct site delivery',
+                  detail: 'Estimated time: 24 to 48h',
                   price: '${_formatAmount(LivraisonLogic.deliveryPrice)} DA',
                 ),
                 const SizedBox(height: 8),
                 _deliveryOption(
                   method: DeliveryMethod.pickup,
-                  title: 'Retrait chez le fournisseur',
-                  detail: 'Dépôt Zemmouri • Préparation sous 4h',
+                  title: 'Supplier pickup',
+                  detail: 'Zemmouri Depot • Ready in 4h',
                   price: '0 DA',
                 ),
               ],
@@ -483,14 +425,14 @@ class _LivraisonState extends State<Livraison> {
               const Icon(Icons.account_tree, color: AppColors.terracotta),
               const SizedBox(width: 8),
               Text(
-                'Affectation au Hub Projet',
+                'Assign to Project Hub',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-            "Liez cet approvisionnement pour déduire automatiquement le montant du lot d'exécution.",
+            'Link this supply order to automatically deduct the amount from the execution phase.',
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: AppColors.muted),
           ),
@@ -515,7 +457,7 @@ class _LivraisonState extends State<Livraison> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Étape 2 : Gros œuvre',
+                    'Phase 2: Structural Work',
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
@@ -549,12 +491,12 @@ class _LivraisonState extends State<Livraison> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Règlement à la livraison',
+                  'Payment on Delivery',
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'Paiement convenu directement avec le fournisseur sur place (Espèces, Chèque certifié ou Virement bancaire).',
+                  'Payment arranged directly with the supplier on-site (Cash, Certified Check, or Bank Transfer).',
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: AppColors.muted),
                 ),
@@ -572,17 +514,17 @@ class _LivraisonState extends State<Livraison> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Synthèse de la commande',
+            'Order Summary',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 12),
           _summaryRow(
-            'Sous-total matériaux (${_logic.itemCount} lignes)',
+            'Materials subtotal (${_logic.itemCount} items)',
             '${_formatAmount(_logic.materialsSubtotal)} DA',
           ),
           const SizedBox(height: 8),
           _summaryRow(
-            'Frais de logistique & benne',
+            'Logistics & truck fee',
             '${_formatAmount(_logic.deliveryCost)} DA',
           ),
           const Padding(
@@ -593,7 +535,7 @@ class _LivraisonState extends State<Livraison> {
             children: [
               Expanded(
                 child: Text(
-                  'TOTAL COMMANDE',
+                  'ORDER TOTAL',
                   style: Theme.of(context).textTheme.titleSmall
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
@@ -620,7 +562,7 @@ class _LivraisonState extends State<Livraison> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Impact budget restant',
+                        'Remaining budget impact',
                         style: Theme.of(context).textTheme.labelMedium
                             ?.copyWith(color: AppColors.terracottaDeep),
                       ),
@@ -646,7 +588,7 @@ class _LivraisonState extends State<Livraison> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Il reste ${(_logic.remainingBudgetRatio * 100).round()}% du budget alloué à l’étape Gros œuvre.',
+                    '${(_logic.remainingBudgetRatio * 100).round()}% of the Structural Work phase budget remains.',
                     style: Theme.of(context).textTheme.bodySmall
                         ?.copyWith(color: AppColors.muted),
                   ),
@@ -694,12 +636,12 @@ class _LivraisonState extends State<Livraison> {
               ),
               const SizedBox(height: 14),
               Text(
-                'Votre panier est vide',
+                'Your cart is empty',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 6),
               Text(
-                'Sélectionnez les agrégats, liants et aciers nécessaires au coulage du plancher.',
+                'Select the aggregates, binders, and steel needed for your floor slab.',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium
                     ?.copyWith(color: AppColors.muted),
@@ -712,75 +654,17 @@ class _LivraisonState extends State<Livraison> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text(
-                            'Parcourez le marché pour ajouter des matériaux.',
+                            'Browse the marketplace to add materials.',
                           ),
                         ),
                       );
                     },
                 icon: const Icon(Icons.storefront),
-                label: const Text('Parcourir les matériaux'),
+                label: const Text('Browse Materials'),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildBottomNavigation() {
-    return SafeArea(
-      top: false,
-      child: Container(
-        height: 64,
-        decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.96),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.mineral.withValues(alpha: 0.08),
-              blurRadius: 12,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _navigationItem(Icons.architecture, 'Projet'),
-            _navigationItem(Icons.storefront, 'Marché', active: true),
-            _navigationItem(Icons.star_outline, 'Premium'),
-            _navigationItem(Icons.person_outline, 'Profil'),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _navigationItem(IconData icon, String label, {bool active = false}) {
-    final color = active ? AppColors.casbah : AppColors.muted;
-    return SizedBox(
-      width: 72,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 22, color: color),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: color,
-              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Container(
-            width: 4,
-            height: 4,
-            decoration: BoxDecoration(
-              color: active ? AppColors.terracotta : Colors.transparent,
-              shape: BoxShape.circle,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -822,20 +706,20 @@ class _LivraisonState extends State<Livraison> {
               ),
               const SizedBox(height: 14),
               Text(
-                'Commande envoyée avec succès !',
+                'Order Sent Successfully!',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 10),
               _pill(
-                '${_logic.orderNumber} • Transmise à Matériaux Mitidja',
+                '${_logic.orderNumber} • Sent to Matériaux Mitidja',
                 background: AppColors.surfaceLow,
                 foreground: AppColors.casbah,
                 icon: Icons.receipt_long,
               ),
               const SizedBox(height: 12),
               Text(
-                'Le bon de préparation a été notifié au dépôt. Le responsable logistique vous appellera pour confirmer l’accès camion.',
+                'The preparation slip has been sent to the depot. The logistics manager will call you to confirm truck access.',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium
                     ?.copyWith(color: AppColors.muted),
@@ -850,16 +734,16 @@ class _LivraisonState extends State<Livraison> {
                 child: Column(
                   children: [
                     _summaryRow(
-                      'Date estimée de livraison',
+                      'Estimated delivery date',
                       _logic.deliveryMethod == DeliveryMethod.direct
-                          ? 'Demain, 08:30 - 11:30'
-                          : 'Retrait sous 4h',
+                          ? 'Tomorrow, 08:30 - 11:30'
+                          : 'Pickup within 4h',
                     ),
                     const SizedBox(height: 10),
-                    _summaryRow('Lieu', 'Zemmouri Lot B-14'),
+                    _summaryRow('Location', 'Zemmouri Lot B-14'),
                     const SizedBox(height: 10),
                     _summaryRow(
-                      'Total à régler sur place',
+                      'Total due on-site',
                       '${_formatAmount(_logic.orderTotal)} DA',
                     ),
                   ],
@@ -874,7 +758,7 @@ class _LivraisonState extends State<Livraison> {
                     widget.onViewProject?.call();
                   },
                   icon: const Icon(Icons.architecture),
-                  label: const Text('Voir dans le Suivi du projet'),
+                  label: const Text('View in Project Tracker'),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.casbah,
                     foregroundColor: AppColors.white,
@@ -887,7 +771,7 @@ class _LivraisonState extends State<Livraison> {
                 width: double.infinity,
                 child: TextButton(
                   onPressed: () => Navigator.of(sheetContext).pop(),
-                  child: const Text('Continuer mes achats'),
+                  child: const Text('Continue Shopping'),
                 ),
               ),
             ],
