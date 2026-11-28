@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../informationPersonal/informationPersonal.dart';
 import '../theme/colors.dart';
 import 'ProfileScreenLogic.dart';
 import 'widgets/languageBottomSheet.dart';
 import 'widgets/profileHeader.dart';
 import 'widgets/settingsRow.dart';
 import 'widgets/settingsSection.dart';
+import 'widgets/wilayaPickerSheet.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -40,6 +42,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  void _openPersonalInfo() {
+    _logic.onEditProfile();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const InformationPersonalScreen(),
+      ),
+    );
+  }
+
+  void _openWilayaPicker() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => WilayaPickerSheet(
+        currentWilayaLabel: _logic.selectedWilaya,
+        onWilayaSelected: _logic.setWilaya,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -59,9 +83,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     intials: 'OB',
                     fullName: 'Oussama Bouziane',
                     phone: '+213 (0)553680175',
-                    location: 'Mila, Wilaya 43(Mila)',
+                    location: _logic.selectedWilaya,
                     memberType: 'Individual Member',
-                    onEditProfile: _logic.onEditProfile,
+                    onEditProfile: _openPersonalInfo,
                   ),
                   const SizedBox(height: 24),
 
@@ -164,7 +188,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               title: 'Default Wilaya',
                               subtitle: _logic.selectedWilaya,
                               trailing: _chevron,
-                              onTap: _logic.onSelectWilaya,
+                              onTap: _openWilayaPicker,
                             ),
 
                             SettingsRow(

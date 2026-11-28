@@ -41,7 +41,7 @@ class ProfileScreenLogic extends ChangeNotifier {
   }
 
   void onEditProfile() {
-    debugPrint('Edit proflie tapped');
+    debugPrint('Edit profile tapped');
   }
 
   void onMyProjects() {
