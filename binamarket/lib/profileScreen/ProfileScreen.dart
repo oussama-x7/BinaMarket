@@ -1,1 +1,292 @@
+import 'package:flutter/material.dart';
 
+import '../theme/colors.dart';
+import 'ProfileScreenLogic.dart';
+import 'widgets/languageBottomSheet.dart';
+import 'widgets/profileHeader.dart';
+import 'widgets/settingsRow.dart';
+import 'widgets/settingsSection.dart';
+
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({super.key});
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  late final ProfileScreenLogic _logic;
+
+  @override
+  void initState() {
+    super.initState();
+    _logic = ProfileScreenLogic();
+  }
+
+  @override
+  void dispose() {
+    _logic.dispose();
+    super.dispose();
+  }
+
+  void _openLanguageSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Languagebottomsheet(
+        currentLanguage: _logic_selectedLanguage,
+        onLanguageChanged: _logic.setLanguage,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Scaffold(
+      backgroundColor: AppColors.surface,
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: _logic,
+          builder: (context, _) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ProfileHeader(
+                    intials: 'OB',
+                    fullName: 'Oussama Bouziane',
+                    phone: '+213 (0)553680175',
+                    location: 'Mila, Wilaya 43(Mila)',
+                    memberType: 'Individual Member',
+                    onEditProfile: _logic.onEditProfile,
+                  ),
+                  const SizedBox(height: 24),
+
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SettingsSection(
+                          title: 'Projects & Construction',
+                          trailing: _buildBadge(textTheme, '1 active'),
+                          children: [
+                            SettingsRow(
+                              icon: Icons.foundation,
+                              title: 'My Projects',
+                              subtitle: 'Villa - Mila (Structural work)',
+                              trailing: _chevron,
+                              onTap: _logic.onMyProjects,
+                            ),
+
+                            SettingsRow(
+                              icon: Icons.add_circle,
+                              iconColor: AppColors.primary,
+                              iconBgcolor: const Color(0xFFD5E3FF),
+                              title: '+ New Construction Project',
+                              titleColor: AppColors.primary,
+                              onTap: _logic.onNewProject,
+                            ),
+
+                            SettingsRow(
+                              icon: Icons.receipt_long,
+                              iconColor: AppColors.ochre,
+                              title: 'Quotes & Market Orders',
+                              subtitle: '2 scheduled deliveries',
+                              subtitleColor: AppColors.ochre,
+                              subtitleWeight: FontWeight.w500,
+                              trailing: _chevron,
+                              showDivider: false,
+                              onTap: _logic.onOrdersAndQuotes,
+                            ),
+                          ],
+                        ),
+
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 20),
+                          child: Center(
+                            child: Opacity(
+                              opacity: 0.25,
+                              child: CustomPaint(
+                                size: const Size(120, 8),
+                                painter: _ChevronLinePainter(
+                                  color: const Color(0xFF825422),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        SettingsSection(
+                          title: 'App Preferences',
+                          children: [
+                            SettingsRow(
+                              icon: Icons.translate,
+                              title: 'Language',
+                              subtitle: _logic.languageSubtitle,
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFDBCD),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      _logic.languageCodeBadge,
+                                      style: textTheme.labelSmall?.copyWith(
+                                        color: const Color(0xFF360F00),
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.expand_more,
+                                    color: AppColors.muted,
+                                    size: 20,
+                                  ),
+                                ],
+                              ),
+                              onTap: _openLanguageSheet,
+                            ),
+
+                            SettingsRow(
+                              icon: Icons.map,
+                              title: 'Default Wilaya',
+                              subtitle: '43 - Mila (northeastern Algeria)',
+                              trailing: _chevron,
+                              onTap: _logic.onSelectedWilaya,
+                            ),
+
+                            SettingsRow(
+                              icon: Icons.notifications_active,
+                              title: 'Construction Notification',
+                              subtitle: 'Delivery reminders & budget alerts',
+                              showDivider: false,
+                              trailing: Switch(
+                                value: _logic.notificationsEnabled,
+                                onChanged: _logic.toggleNotifications,
+                                activeThumbColor: AppColors.white,
+                                activeTrackColor: AppColors.casbah,
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 24),
+
+                        SettingsSection(
+                          title: 'Support & legal',
+                          children: [
+                            SettingsRow(
+                              icon: Icons.support_agent,
+                              title: 'Help & Technical Support',
+                              subtitle: 'Construction FAQ , direct contact',
+                              trailing: _chevron,
+                              onTap: _logic.onSupport,
+                            ),
+
+                            SettingsRow(
+                              icon: Icons.info,
+                              title: 'About BinaaMarket',
+                              subtitle: 'Version 1.00.0 • Made for Algeria ',
+                              trailing: _chevron,
+                              showDivider: false,
+                              onTap: _logic.onAbout,
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 24),
+
+                        SizedBox(
+                          height: 48,
+                          child: ElevatedButton.icon(
+                            onPressed: _logic.onLogout,
+                            icon: const Icon(Icons.logout, size: 20),
+                            label: Text(
+                              'Sign Out',
+                              style: textTheme.labelLarge?.copyWith(
+                                color: const Color(0xFF93000A),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.errorContainer,
+                              foregroundColor: const Color(0xFF93000A),
+                              elevation: 0,
+                              shape: const StadiumBorder(),
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 24),
+
+                        Column(
+                          children: [
+                            Opacity(
+                              opacity: 0.35,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  CustomPaint(
+                                    size: const Size(40, 6),
+                                    painter: _ChevronLinePainter(
+                                      color: AppColors.outline,
+                                    ),
+                                  ),
+
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.terracotta,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  CustomPaint(
+                                    size: const Size(40, 6),
+                                    painter: _ChevronLinePainter(
+                                      color: AppColors.outline,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            const SizedBox(height: 8),
+
+                            Text(
+                              'BinaaMarket • Building Algeria with confidence',
+                              textAlign: TextAlign.center,
+                              style: textTheme.labelSmall?.copyWith(
+                                color: AppColors.muted,
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
