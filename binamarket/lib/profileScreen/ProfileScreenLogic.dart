@@ -1,13 +1,57 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 class ProfileScreenLogic extends ChangeNotifier {
   bool _notificationsEnabled = true;
   String _selectedLanguage = 'en';
   String _selectedWilaya = '43 - Mila (northeastern Algeria)';
+  String _fullName = 'Oussama Bouziane';
+  String _phone = '0553680175';
+  String _email = 'oussama.bouziane@ensia.edu.dz';
+  String _address = 'lot 300 DNC , Mila';
+  String _commune = 'Mila';
+  File? _profileImage;
 
   bool get notificationsEnabled => _notificationsEnabled;
   String get selectedLanguage => _selectedLanguage;
   String get selectedWilaya => _selectedWilaya;
+  String get fullName => _fullName;
+  String get phone => _phone;
+  String get email => _email;
+  String get address => _address;
+  String get commune => _commune;
+  File? get profileImage => _profileImage;
+
+  String get initials {
+    final parts = _fullName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'OB';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  void updateProfile({
+    required String fullName,
+    required String phone,
+    required String email,
+    required String address,
+    required String wilayaLabel,
+    required String commune,
+    File? profileImage,
+  }) {
+    _fullName = fullName;
+    _phone = phone;
+    _email = email;
+    _address = address;
+    _selectedWilaya = wilayaLabel;
+    _commune = commune;
+    _profileImage = profileImage;
+    notifyListeners();
+  }
 
   String get languageCodeBadge => _selectedLanguage.toUpperCase();
 

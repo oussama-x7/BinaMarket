@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../../theme/colors.dart';
@@ -8,6 +10,7 @@ class ProfileHeader extends StatelessWidget {
   final String phone;
   final String location;
   final String memberType;
+  final File? profileImage;
   final VoidCallback onEditProfile;
 
   const ProfileHeader({
@@ -17,6 +20,7 @@ class ProfileHeader extends StatelessWidget {
     required this.phone,
     required this.location,
     required this.memberType,
+    this.profileImage,
     required this.onEditProfile,
   });
 
@@ -70,14 +74,19 @@ class ProfileHeader extends StatelessWidget {
                         CircleAvatar(
                           radius: 40,
                           backgroundColor: AppColors.casbah,
-                          child: Text(
-                            intials,
-                            style: textTheme.headlineLarge?.copyWith(
-                              fontSize: 26,
-                              color: AppColors.white,
-                              letterSpacing: 1.2,
-                            ),
-                          ),
+                          backgroundImage: profileImage != null
+                              ? FileImage(profileImage!)
+                              : null,
+                          child: profileImage == null
+                              ? Text(
+                                  intials,
+                                  style: textTheme.headlineLarge?.copyWith(
+                                    fontSize: 26,
+                                    color: AppColors.white,
+                                    letterSpacing: 1.2,
+                                  ),
+                                )
+                              : null,
                         ),
                         Positioned(
                           bottom: 0,
