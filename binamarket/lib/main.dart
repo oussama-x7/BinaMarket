@@ -4,6 +4,7 @@ import 'theme/theme.dart';
 import 'profileScreen/ProfileScreen.dart';
 import 'notification/notification.dart';
 import 'calculator/calculator.dart';
+import 'storeScreen/storeScreen.dart';
 
 void main() {
   runApp(const Myapp());
@@ -17,7 +18,7 @@ class Myapp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
-      home: const CalculatorScreen(),
+      home: const StoreScreen(),
     );
   }
 }
