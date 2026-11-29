@@ -174,14 +174,16 @@ class NotificationCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            budgetLabel!,
-                            style: textTheme.bodySmall?.copyWith(
-                              color: AppColors.muted,
+                          Expanded(
+                            child: Text(
+                              budgetLabel!,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: AppColors.muted,
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           Text(
                             budgetAmount!,
                             style: textTheme.labelMedium?.copyWith(
@@ -195,25 +197,29 @@ class NotificationCard extends StatelessWidget {
                   ],
                   const SizedBox(height: 12),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            timestampIcon,
-                            size: 14,
-                            color: AppColors.outline,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            timestamp,
-                            style: textTheme.bodySmall?.copyWith(
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Icon(
+                              timestampIcon,
+                              size: 14,
                               color: AppColors.outline,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                timestamp,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: AppColors.outline,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       GestureDetector(
                         onTap: onTapAction,
                         child: Container(
