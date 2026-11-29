@@ -4,6 +4,7 @@ import 'app_colors.dart';
 import 'loginScreen/screens/login.dart';
 import 'loginScreen/screens/register.dart';
 import 'welcomeScreen/welcome_screen.dart';
+import 'createProject/createProject.dart';
 
 /// Root widget of the BinaMarket application.
 class BinaMarketApp extends StatelessWidget {
@@ -15,24 +16,7 @@ class BinaMarketApp extends StatelessWidget {
       title: 'BinaMarket',
       debugShowCheckedModeBanner: false,
       theme: _buildTheme(),
-      home: Builder(
-        builder: (BuildContext context) => WelcomeScreen(
-          onGetStarted: () {
-            Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (BuildContext context) => const RegisterScreen(),
-              ),
-            );
-          },
-          onLogin: () {
-            Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (BuildContext context) => const LoginScreen(),
-              ),
-            );
-          },
-        ),
-      ),
+      home: CreateProject(),
     );
   }
 
