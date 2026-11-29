@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'theme/theme.dart';
 import 'profileScreen/ProfileScreen.dart';
-import 'informationPersonal/informationPersonal.dart';
 
 void main() {
   runApp(const Myapp());
@@ -16,7 +15,7 @@ class Myapp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
-      home: const InformationPersonalScreen(),
+      home: const ProfileScreen(),
     );
   }
 }

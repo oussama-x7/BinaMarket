@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../theme/colors.dart';
@@ -8,7 +10,24 @@ import 'widgets/personalInfoField.dart';
 import 'widgets/personalInfoHeader.dart';
 
 class InformationPersonalScreen extends StatefulWidget {
-  const InformationPersonalScreen({super.key});
+  final String initialFullName;
+  final String initialPhone;
+  final String initialEmail;
+  final String initialAddress;
+  final String? initialWilayaLabel;
+  final String? initialCommune;
+  final File? initialProfileImage;
+
+  const InformationPersonalScreen({
+    super.key,
+    this.initialFullName = 'Oussama Bouziane',
+    this.initialPhone = '0553680175',
+    this.initialEmail = 'oussama.bouziane@ensia.edu.dz',
+    this.initialAddress = 'lot 300 DNC , Mila',
+    this.initialWilayaLabel,
+    this.initialCommune = 'Mila',
+    this.initialProfileImage,
+  });
 
   @override
   State<InformationPersonalScreen> createState() =>
@@ -21,7 +40,15 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
   @override
   void initState() {
     super.initState();
-    _logic = InformationPersonalLogic();
+    _logic = InformationPersonalLogic(
+      initialFullName: widget.initialFullName,
+      initialPhone: widget.initialPhone,
+      initialEmail: widget.initialEmail,
+      initialAddress: widget.initialAddress,
+      initialWilayaLabel: widget.initialWilayaLabel,
+      initialCommune: widget.initialCommune,
+      initialProfileImage: widget.initialProfileImage,
+    );
   }
 
   @override
@@ -42,7 +69,15 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
           content: Text('Personal information updated successfully.'),
         ),
       );
-    Navigator.pop(context);
+    Navigator.maybePop(context, {
+      'fullName': _logic.fullName,
+      'phone': _logic.phoneController.text.trim(),
+      'email': _logic.emailController.text.trim(),
+      'address': _logic.addressController.text.trim(),
+      'wilaya': _logic.selectedWilaya.displayLabel,
+      'commune': _logic.selectedCommune ?? '',
+      'profileImage': _logic.profileImage,
+    });
   }
 
   @override
@@ -52,21 +87,24 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppBar(
-        titleSpacing: 0,
-        title: Row(
-          children: [
-            Image.asset(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.maybePop(context),
+        ),
+        title: Text(
+          'Personal Information',
+          style: textTheme.headlineSmall?.copyWith(fontSize: 18),
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Image.asset(
               'assets/data/images/logo.png',
-              height: 32,
+              height: 28,
               fit: BoxFit.contain,
             ),
-            const SizedBox(width: 8),
-            Text(
-              'Personal Information',
-              style: textTheme.headlineSmall?.copyWith(fontSize: 18),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
 
       body: SafeArea(
@@ -214,7 +252,7 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
                           SizedBox(
                             height: 44,
                             child: TextButton(
-                              onPressed: () => Navigator.pop(context),
+                              onPressed: () => Navigator.maybePop(context),
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.primary,
                                 shape: const StadiumBorder(),

@@ -42,14 +42,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _openPersonalInfo() {
+  Future<void> _openPersonalInfo() async {
     _logic.onEditProfile();
-    Navigator.push(
+    final result = await Navigator.push<Map<String, dynamic>>(
       context,
       MaterialPageRoute(
-        builder: (_) => const InformationPersonalScreen(),
+        builder: (_) => InformationPersonalScreen(
+          initialFullName: _logic.fullName,
+          initialPhone: _logic.phone,
+          initialEmail: _logic.email,
+          initialAddress: _logic.address,
+          initialWilayaLabel: _logic.selectedWilaya,
+          initialCommune: _logic.commune,
+          initialProfileImage: _logic.profileImage,
+        ),
       ),
     );
+    if (result != null) {
+      _logic.updateProfile(
+        fullName: result['fullName'] as String,
+        phone: result['phone'] as String,
+        email: result['email'] as String,
+        address: result['address'] as String,
+        wilayaLabel: result['wilaya'] as String,
+        commune: result['commune'] as String,
+        profileImage: result['profileImage'],
+      );
+    }
   }
 
   void _openWilayaPicker() {
@@ -80,11 +99,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ProfileHeader(
-                    intials: 'OB',
-                    fullName: 'Oussama Bouziane',
-                    phone: '+213 (0)553680175',
+                    intials: _logic.initials,
+                    fullName: _logic.fullName,
+                    phone: _logic.phone,
                     location: _logic.selectedWilaya,
                     memberType: 'Individual Member',
+                    profileImage: _logic.profileImage,
                     onEditProfile: _openPersonalInfo,
                   ),
                   const SizedBox(height: 24),

@@ -10,21 +10,44 @@ import '../data/algeria_wilayas.dart';
 class InformationPersonalLogic extends ChangeNotifier {
   final formKey = GlobalKey<FormState>();
 
-  final fullNameController = TextEditingController(text: 'Oussama Bouziane');
-  final phoneController = TextEditingController(text: '0553680175');
-  final emailController = TextEditingController(
-    text: 'oussama.bouziane@ensia.edu.dz',
-  );
-  final addressController = TextEditingController(text: 'lot 300 DNC , Mila');
+  late final TextEditingController fullNameController;
+  late final TextEditingController phoneController;
+  late final TextEditingController emailController;
+  late final TextEditingController addressController;
 
-  Wilaya _selectedWilaya = algeriaWilayas[42];
-  String? _selectedCommune = 'Mila';
+  late Wilaya _selectedWilaya;
+  String? _selectedCommune;
   File? _profileImage;
   final Map<String, List<String>> _communesByWilaya = {};
 
-  InformationPersonalLogic() {
+  InformationPersonalLogic({
+    String initialFullName = 'Oussama Bouziane',
+    String initialPhone = '0553680175',
+    String initialEmail = 'oussama.bouziane@ensia.edu.dz',
+    String initialAddress = 'lot 300 DNC , Mila',
+    String? initialWilayaLabel,
+    String? initialCommune = 'Mila',
+    File? initialProfileImage,
+  }) {
+    fullNameController = TextEditingController(text: initialFullName);
+    phoneController = TextEditingController(text: initialPhone);
+    emailController = TextEditingController(text: initialEmail);
+    addressController = TextEditingController(text: initialAddress);
+    _selectedWilaya = _resolveWilaya(initialWilayaLabel);
+    _selectedCommune = initialCommune;
+    _profileImage = initialProfileImage;
     fullNameController.addListener(notifyListeners);
     _loadCommunes();
+  }
+
+  Wilaya _resolveWilaya(String? label) {
+    if (label == null || label.isEmpty) return algeriaWilayas[42];
+    for (final w in algeriaWilayas) {
+      if (w.displayLabel == label || label.startsWith('${w.code} -')) {
+        return w;
+      }
+    }
+    return algeriaWilayas[42];
   }
 
   Wilaya get selectedWilaya => _selectedWilaya;
@@ -65,7 +88,7 @@ class InformationPersonalLogic extends ChangeNotifier {
       : fullNameController.text.trim();
 
   String get statusLabel =>
-      'Individual Memeber • Wilaya ${_selectedWilaya.code}';
+      'Individual Member • Wilaya ${_selectedWilaya.code}';
 
   String get initials {
     final parts = fullName
