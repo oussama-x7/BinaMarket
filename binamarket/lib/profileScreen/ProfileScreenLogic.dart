@@ -5,13 +5,27 @@ import 'package:flutter/material.dart';
 class ProfileScreenLogic extends ChangeNotifier {
   bool _notificationsEnabled = true;
   String _selectedLanguage = 'en';
-  String _selectedWilaya = '43 - Mila (northeastern Algeria)';
-  String _fullName = 'Oussama Bouziane';
-  String _phone = '0553680175';
-  String _email = 'oussama.bouziane@ensia.edu.dz';
-  String _address = 'lot 300 DNC , Mila';
-  String _commune = 'Mila';
+  late String _selectedWilaya;
+  late String _fullName;
+  late String _phone;
+  late String _email;
+  late String _address;
+  late String _commune;
   File? _profileImage;
+
+  ProfileScreenLogic({
+    String initialFullName = 'Oussama Bouziane',
+    String initialPhone = '0553680175',
+    String initialEmail = 'oussama.bouziane@ensia.edu.dz',
+    String initialAddress = 'lot 300 DNC , Mila',
+    String initialWilaya = '43 - Mila (northeastern Algeria)',
+    String initialCommune = 'Mila',
+  })  : _fullName = initialFullName,
+        _phone = initialPhone,
+        _email = initialEmail,
+        _address = initialAddress,
+        _selectedWilaya = initialWilaya,
+        _commune = initialCommune;
 
   bool get notificationsEnabled => _notificationsEnabled;
   String get selectedLanguage => _selectedLanguage;

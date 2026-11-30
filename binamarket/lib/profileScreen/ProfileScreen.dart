@@ -10,7 +10,43 @@ import 'widgets/settingsSection.dart';
 import 'widgets/wilayaPickerSheet.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final String initialFullName;
+  final String initialPhone;
+  final String initialEmail;
+  final String initialWilaya;
+  final String initialCommune;
+  final int activeProjectsCount;
+  final String activeProjectSummary;
+  final VoidCallback? onMyProjects;
+  final VoidCallback? onNewProject;
+  final VoidCallback? onOrdersAndQuotes;
+  final VoidCallback? onLogout;
+  final void Function({
+    required String fullName,
+    required String phone,
+    required String email,
+    required String address,
+    required String wilayaLabel,
+    required String commune,
+    dynamic profileImage,
+  })? onProfileUpdated;
+
+  const ProfileScreen({
+    super.key,
+    this.initialFullName = 'Oussama Bouziane',
+    this.initialPhone = '0553680175',
+    this.initialEmail = 'oussama.bouziane@ensia.edu.dz',
+    this.initialWilaya = '43 - Mila (northeastern Algeria)',
+    this.initialCommune = 'Mila',
+    this.activeProjectsCount = 1,
+    this.activeProjectSummary = 'Villa - Mila (Structural work)',
+    this.onMyProjects,
+    this.onNewProject,
+    this.onOrdersAndQuotes,
+    this.onLogout,
+    this.onProfileUpdated,
+  });
+
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
@@ -21,7 +57,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _logic = ProfileScreenLogic();
+    _logic = ProfileScreenLogic(
+      initialFullName: widget.initialFullName,
+      initialPhone: widget.initialPhone,
+      initialEmail: widget.initialEmail,
+      initialWilaya: widget.initialWilaya,
+      initialCommune: widget.initialCommune,
+    );
   }
 
   @override
@@ -60,6 +102,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     if (result != null) {
       _logic.updateProfile(
+        fullName: result['fullName'] as String,
+        phone: result['phone'] as String,
+        email: result['email'] as String,
+        address: result['address'] as String,
+        wilayaLabel: result['wilaya'] as String,
+        commune: result['commune'] as String,
+        profileImage: result['profileImage'],
+      );
+      widget.onProfileUpdated?.call(
         fullName: result['fullName'] as String,
         phone: result['phone'] as String,
         email: result['email'] as String,
@@ -116,14 +167,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       children: [
                         SettingsSection(
                           title: 'Projects & Construction',
-                          trailing: _buildBadge(textTheme, '1 active'),
+                          trailing: _buildBadge(
+                            textTheme,
+                            '${widget.activeProjectsCount} active',
+                          ),
                           children: [
                             SettingsRow(
                               icon: Icons.foundation,
                               title: 'My Projects',
-                              subtitle: 'Villa - Mila (Structural work)',
+                              subtitle: widget.activeProjectSummary,
                               trailing: _chevron,
-                              onTap: _logic.onMyProjects,
+                              onTap: widget.onMyProjects ?? _logic.onMyProjects,
                             ),
 
                             SettingsRow(
@@ -132,7 +186,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               iconBgcolor: const Color(0xFFD5E3FF),
                               title: '+ New Construction Project',
                               titleColor: AppColors.primary,
-                              onTap: _logic.onNewProject,
+                              onTap: widget.onNewProject ?? _logic.onNewProject,
                             ),
 
                             SettingsRow(
@@ -144,7 +198,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               subtitleWeight: FontWeight.w500,
                               trailing: _chevron,
                               showDivider: false,
-                              onTap: _logic.onOrdersAndQuotes,
+                              onTap: widget.onOrdersAndQuotes ??
+                                  _logic.onOrdersAndQuotes,
                             ),
                           ],
                         ),
@@ -255,7 +310,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         SizedBox(
                           height: 48,
                           child: ElevatedButton.icon(
-                            onPressed: _logic.onLogout,
+                            onPressed: widget.onLogout ?? _logic.onLogout,
                             icon: const Icon(Icons.logout, size: 20),
                             label: Text(
                               'Sign Out',
