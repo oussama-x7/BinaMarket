@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_colors.dart';
 import '../business_logic/login_controller.dart';
+import '../business_logic/register_controller.dart';
 import '../widgets/auth_footer.dart';
 import '../widgets/auth_header.dart';
 import '../widgets/auth_toggle.dart';
@@ -10,9 +11,20 @@ import 'register.dart';
 
 /// Responsive login screen. The controller is injectable for future auth wiring.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this.controller});
+  const LoginScreen({
+    super.key,
+    this.controller,
+    this.authenticate,
+    this.register,
+    this.onAuthenticated,
+    this.onRegistered,
+  });
 
   final LoginController? controller;
+  final LoginAction? authenticate;
+  final RegistrationAction? register;
+  final VoidCallback? onAuthenticated;
+  final VoidCallback? onRegistered;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -30,7 +42,8 @@ class _LoginScreenState extends State<LoginScreen>
   void initState() {
     super.initState();
     _ownsController = widget.controller == null;
-    _loginController = widget.controller ?? LoginController();
+    _loginController =
+        widget.controller ?? LoginController(authenticate: widget.authenticate);
     _entranceController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 720),
@@ -231,7 +244,7 @@ class _LoginScreenState extends State<LoginScreen>
           statusMessage: _loginController.statusMessage,
           onTogglePassword: _loginController.togglePasswordVisibility,
           onForgotPassword: _loginController.requestPasswordReset,
-          onSubmit: _loginController.submit,
+          onSubmit: _submit,
         ),
       ),
     ),
@@ -239,8 +252,24 @@ class _LoginScreenState extends State<LoginScreen>
 
   void _handleTabSelected(AuthTab tab) {
     if (tab != AuthTab.register) return;
-    Navigator.of(context)
-        .pushReplacement<void, void>(_authRoute(const RegisterScreen()));
+    Navigator.of(context).pushReplacement<void, void>(
+      _authRoute(
+        RegisterScreen(
+          authenticate: widget.authenticate,
+          register: widget.register,
+          onAuthenticated: widget.onAuthenticated,
+          onRegistered: widget.onRegistered,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _submit() async {
+    await _loginController.submit();
+    if (!mounted) return;
+    if (_loginController.status == LoginSubmissionStatus.success) {
+      widget.onAuthenticated?.call();
+    }
   }
 }
 

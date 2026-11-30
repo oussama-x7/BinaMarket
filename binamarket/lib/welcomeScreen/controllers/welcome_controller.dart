@@ -5,7 +5,7 @@ import '../models/onboarding_model.dart';
 /// Holds the welcome screen's state: the selected language and the content
 /// that goes with it. Uses only Flutter's built-in [ChangeNotifier].
 class WelcomeController extends ChangeNotifier {
-  WelcomeController({AppLanguage initialLanguage = AppLanguage.fr})
+  WelcomeController({AppLanguage initialLanguage = AppLanguage.en})
       : _language = initialLanguage;
 
   AppLanguage _language;
