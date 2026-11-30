@@ -167,7 +167,16 @@ class _MainAppShellState extends State<MainAppShell> {
   void _openCalculator() {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => const CalculatorScreen(),
+        builder: (ctx) => CalculatorScreen(
+          onBrowseOffers: (categoryId, searchQuery) {
+            widget.appState.setMarketTarget(
+              categoryId: categoryId,
+              searchQuery: searchQuery,
+            );
+            Navigator.of(ctx).pop();
+            _selectTab(1);
+          },
+        ),
       ),
     );
   }
@@ -183,6 +192,11 @@ class _MainAppShellState extends State<MainAppShell> {
             elevation: 0,
           ),
           body: Livraison(
+            hasActiveProject: widget.appState.hasProjects,
+            onCreateProject: () {
+              Navigator.of(ctx).pop();
+              _openCreateProject();
+            },
             onBrowseMaterials: () {
               Navigator.of(ctx).pop();
               _selectTab(1);
@@ -239,7 +253,7 @@ class _MainAppShellState extends State<MainAppShell> {
               MediaQuery.removePadding(
                 context: context,
                 removeTop: true,
-                child: const StoreScreen(),
+                child: StoreScreen(appState: widget.appState),
               ),
               MediaQuery.removePadding(
                 context: context,

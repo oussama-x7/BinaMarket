@@ -89,6 +89,18 @@ class AppState extends ChangeNotifier {
   int cartCount = 0;
   int unreadNotifications = 2;
 
+  // Market deep-link filter from Calculator / TrackProject
+  String? marketCategoryId;
+  String? marketSearchQuery;
+  int marketFilterVersion = 0;
+
+  void setMarketTarget({String? categoryId, String? searchQuery}) {
+    marketCategoryId = categoryId;
+    marketSearchQuery = searchQuery;
+    marketFilterVersion++;
+    notifyListeners();
+  }
+
   // Projects (starts empty until the user creates one)
   final List<AppProjectModel> projects = [];
 

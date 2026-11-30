@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/app_state.dart';
 import '../theme/colors.dart';
 import 'storeScreenLogic.dart';
 import 'widgets/storeCategoryGrid.dart';
@@ -7,7 +8,9 @@ import 'widgets/storeFilterSheet.dart';
 import 'widgets/storeProductCard.dart';
 
 class StoreScreen extends StatefulWidget {
-  const StoreScreen({super.key});
+  final AppState? appState;
+
+  const StoreScreen({super.key, this.appState});
 
   @override
   State<StoreScreen> createState() => _StoreScreenState();
@@ -15,15 +18,30 @@ class StoreScreen extends StatefulWidget {
 
 class _StoreScreenState extends State<StoreScreen> {
   late final StoreScreenLogic _logic;
+  int _lastFilterVersion = 0;
 
   @override
   void initState() {
     super.initState();
     _logic = StoreScreenLogic();
+    widget.appState?.addListener(_onAppStateChanged);
+  }
+
+  void _onAppStateChanged() {
+    final state = widget.appState;
+    if (state == null) return;
+    if (state.marketFilterVersion != _lastFilterVersion) {
+      _lastFilterVersion = state.marketFilterVersion;
+      _logic.applyExternalTarget(
+        categoryId: state.marketCategoryId,
+        searchQuery: state.marketSearchQuery,
+      );
+    }
   }
 
   @override
   void dispose() {
+    widget.appState?.removeListener(_onAppStateChanged);
     _logic.dispose();
     super.dispose();
   }

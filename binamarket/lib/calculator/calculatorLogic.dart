@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/colors.dart';
+import '../data/algeria_wilayas.dart';
 
 class MaterialEstimate {
   final String id;
@@ -33,7 +34,8 @@ class CalculatorLogic extends ChangeNotifier {
     'GF+2 (3 levels)',
     'GF+3 (4 levels)',
   ];
-
+  late final Wilaya wilaya;
+  late final String buildingType;
   final TextEditingController areaController = TextEditingController(
     text: '180',
   );

@@ -12,12 +12,10 @@ class CreateProjectScreen extends StatefulWidget {
     required String wilayaName,
     required double areaSqm,
     required int budgetDa,
-  }) onProjectCreated;
+  })
+  onProjectCreated;
 
-  const CreateProjectScreen({
-    super.key,
-    required this.onProjectCreated,
-  });
+  const CreateProjectScreen({super.key, required this.onProjectCreated});
 
   @override
   State<CreateProjectScreen> createState() => _CreateProjectScreenState();
@@ -237,8 +235,8 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                   ),
                                   validator: (v) =>
                                       (v == null || v.trim().isEmpty)
-                                          ? 'Enter a project name'
-                                          : null,
+                                      ? 'Enter a project name'
+                                      : null,
                                 ),
                                 const SizedBox(height: 14),
 
@@ -419,9 +417,9 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                           'Phase Breakdown Preview',
                                           style: textTheme.titleMedium
                                               ?.copyWith(
-                                            color: AppColors.onSurface,
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                                                color: AppColors.onSurface,
+                                                fontWeight: FontWeight.w600,
+                                              ),
                                         ),
                                       ],
                                     ),
@@ -518,7 +516,9 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: selected ? AppColors.primary : AppColors.surfaceContainer,
+                color: selected
+                    ? AppColors.primary
+                    : AppColors.surfaceContainer,
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(999),
                   bottom: Radius.circular(12),

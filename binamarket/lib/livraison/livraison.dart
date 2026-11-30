@@ -4,10 +4,18 @@ import '../theme/colors.dart';
 import 'livraisonLogic.dart';
 
 class Livraison extends StatefulWidget {
-  const Livraison({super.key, this.onViewProject, this.onBrowseMaterials});
+  const Livraison({
+    super.key,
+    this.onViewProject,
+    this.onBrowseMaterials,
+    this.hasActiveProject = true,
+    this.onCreateProject,
+  });
 
   final VoidCallback? onViewProject;
   final VoidCallback? onBrowseMaterials;
+  final bool hasActiveProject;
+  final VoidCallback? onCreateProject;
 
   @override
   State<Livraison> createState() => _LivraisonState();
@@ -29,7 +37,9 @@ class _LivraisonState extends State<Livraison> {
       builder: (context, _) => Scaffold(
         backgroundColor: AppColors.surface,
         body: SafeArea(
-          child: _logic.isEmpty ? _buildEmptyCart() : _buildCart(),
+          child: (!widget.hasActiveProject || _logic.isEmpty)
+              ? _buildEmptyCart()
+              : _buildCart(),
         ),
       ),
     );
@@ -636,20 +646,36 @@ class _LivraisonState extends State<Livraison> {
               ),
               const SizedBox(height: 14),
               Text(
-                'Your cart is empty',
+                widget.hasActiveProject
+                    ? 'Your cart is empty'
+                    : 'No active project yet',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 6),
               Text(
-                'Select the aggregates, binders, and steel needed for your floor slab.',
+                widget.hasActiveProject
+                    ? 'Select the aggregates, binders, and steel needed for your floor slab.'
+                    : 'Create a construction project first to order materials and schedule deliveries to your site.',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium
                     ?.copyWith(color: AppColors.muted),
               ),
               const SizedBox(height: 18),
-              OutlinedButton.icon(
-                onPressed:
-                    widget.onBrowseMaterials ??
+              if (!widget.hasActiveProject && widget.onCreateProject != null)
+                FilledButton.icon(
+                  onPressed: widget.onCreateProject,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Create First Project'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.terracotta,
+                    foregroundColor: AppColors.white,
+                    shape: const StadiumBorder(),
+                  ),
+                )
+              else
+                OutlinedButton.icon(
+                  onPressed:
+                      widget.onBrowseMaterials ??
                     () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(

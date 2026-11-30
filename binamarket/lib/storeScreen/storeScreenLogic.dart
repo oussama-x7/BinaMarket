@@ -314,6 +314,12 @@ class StoreScreenLogic extends ChangeNotifier {
     searchController.clear();
   }
 
+  void applyExternalTarget({String? categoryId, String? searchQuery}) {
+    _selectedCategoryId = categoryId;
+    searchController.text = searchQuery ?? '';
+    notifyListeners();
+  }
+
   void addToCart(StoreProduct product) {
     _cartCount++;
     notifyListeners();

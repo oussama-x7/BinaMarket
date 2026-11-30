@@ -7,7 +7,9 @@ import 'Widgets/materialEstimatedCard.dart';
 import 'calculatorLogic.dart';
 
 class CalculatorScreen extends StatefulWidget {
-  const CalculatorScreen({super.key});
+  final void Function(String? categoryId, String? searchQuery)? onBrowseOffers;
+
+  const CalculatorScreen({super.key, this.onBrowseOffers});
 
   @override
   State<CalculatorScreen> createState() => _CalculatorScreenState();
@@ -241,9 +243,23 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                         tagText: item.tagText,
                         quantityText: item.quantityText,
                         priceRangeText: item.priceRangeText,
-                        onViewOffers: () => _showSnackBar(
-                          'Viewing marketplace offers for ${item.title}',
-                        ),
+                        onViewOffers: () {
+                          if (widget.onBrowseOffers != null) {
+                            final (catId, query) = switch (item.id) {
+                              'cement' => ('cement', null),
+                              'bricks' => ('bricks', null),
+                              'rebar' => ('steel', null),
+                              'sand' => (null, 'Sand'),
+                              'gravel' => (null, 'Gravel'),
+                              _ => (null, null),
+                            };
+                            widget.onBrowseOffers!(catId, query);
+                          } else {
+                            _showSnackBar(
+                              'Viewing marketplace offers for ${item.title}',
+                            );
+                          }
+                        },
                       ),
                     ),
                   ),
@@ -258,9 +274,15 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                       _logic.saveToProject();
                       _showSnackBar('Material estimate saved to project.');
                     },
-                    onViewAllOffers: () => _showSnackBar(
-                      'Opening marketplace offers for this estimate',
-                    ),
+                    onViewAllOffers: () {
+                      if (widget.onBrowseOffers != null) {
+                        widget.onBrowseOffers!(null, null);
+                      } else {
+                        _showSnackBar(
+                          'Opening marketplace offers for this estimate',
+                        );
+                      }
+                    },
                   ),
                 ],
               ),
