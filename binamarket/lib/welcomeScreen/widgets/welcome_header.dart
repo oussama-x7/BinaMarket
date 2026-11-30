@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app_colors.dart';
+import '../../reusable/app_colors.dart';
 import '../models/onboarding_model.dart';
 
 const double _segmentWidth = 44;

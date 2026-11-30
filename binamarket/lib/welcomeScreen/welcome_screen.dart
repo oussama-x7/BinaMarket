@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../app_colors.dart';
+import '../reusable/app_colors.dart';
 import 'controllers/welcome_controller.dart';
 import 'models/onboarding_model.dart';
 import 'widgets/welcome_buttons.dart';

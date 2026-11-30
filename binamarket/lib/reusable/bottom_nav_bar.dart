@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../app_colors.dart';
+import 'app_colors.dart';
 
 /// The four top-level destinations, in the order they appear in the bar.
 enum NavTab {

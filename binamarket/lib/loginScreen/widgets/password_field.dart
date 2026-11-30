@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app_colors.dart';
+import '../../reusable/app_colors.dart';
 
 /// Password input with visibility state controlled by the parent.
 class PasswordField extends StatelessWidget {

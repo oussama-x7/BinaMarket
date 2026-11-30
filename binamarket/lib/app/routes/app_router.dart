@@ -1,58 +1,39 @@
 import 'package:flutter/material.dart';
 
-import 'app_colors.dart';
-import 'loginScreen/screens/login.dart';
-import 'loginScreen/screens/register.dart';
-import 'reusable/bottom_nav_bar.dart';
-import 'trackProject/business_logic/project_tracking_controller.dart';
-import 'trackProject/data/mock_project_data.dart';
-import 'trackProject/track_project.dart';
-import 'userData/local_user_store.dart';
-import 'welcomeScreen/welcome_screen.dart';
+import '../../loginScreen/screens/login.dart';
+import '../../loginScreen/screens/register.dart';
+import '../../reusable/app_colors.dart';
+import '../../reusable/bottom_nav_bar.dart';
+import '../../trackProject/business_logic/project_tracking_controller.dart';
+import '../../trackProject/track_project.dart';
+import '../../welcomeScreen/welcome_screen.dart';
+import '../app_theme.dart';
+import '../controller/app_controller.dart';
 
-/// Root widget for the BinaMarket application.
-class BinaMarketApp extends StatefulWidget {
-  const BinaMarketApp({super.key});
+/// Builds the app's root and owns page-to-page navigation.
+class AppRouter {
+  AppRouter({required this.controller});
 
-  @override
-  State<BinaMarketApp> createState() => _BinaMarketAppState();
-}
-
-class _BinaMarketAppState extends State<BinaMarketApp> {
+  final AppController controller;
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
-  final LocalUserStore _userStore = LocalUserStore();
-  final Map<String, ProjectTrackingController> _projectControllers =
-      <String, ProjectTrackingController>{};
 
-  @override
-  void dispose() {
-    for (final ProjectTrackingController controller
-        in _projectControllers.values) {
-      controller.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget buildApp() => MaterialApp(
     navigatorKey: _navigatorKey,
     title: 'BinaMarket',
     debugShowCheckedModeBanner: false,
-    theme: _buildTheme(),
+    theme: AppTheme.light,
     home: _welcomeScreen(),
   );
 
-  WelcomeScreen _welcomeScreen() => WelcomeScreen(
-    onGetStarted: _openRegister,
-    onLogin: _openLogin,
-  );
+  WelcomeScreen _welcomeScreen() =>
+      WelcomeScreen(onGetStarted: _openRegister, onLogin: _openLogin);
 
   void _openLogin() {
     _navigatorKey.currentState?.push<void>(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => LoginScreen(
-          authenticate: _userStore.signIn,
-          register: _userStore.register,
+          authenticate: controller.userStore.signIn,
+          register: controller.userStore.register,
           onAuthenticated: _openDashboard,
           onRegistered: _openDashboard,
         ),
@@ -64,8 +45,8 @@ class _BinaMarketAppState extends State<BinaMarketApp> {
     _navigatorKey.currentState?.push<void>(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => RegisterScreen(
-          register: _userStore.register,
-          authenticate: _userStore.signIn,
+          register: controller.userStore.register,
+          authenticate: controller.userStore.signIn,
           onRegistered: _openDashboard,
           onAuthenticated: _openDashboard,
         ),
@@ -74,13 +55,10 @@ class _BinaMarketAppState extends State<BinaMarketApp> {
   }
 
   void _openDashboard() {
-    final LocalUserProfile? profile = _userStore.currentUser;
+    final profile = controller.userStore.currentUser;
     if (profile == null) return;
-    final ProjectTrackingController projectController =
-        _projectControllers.putIfAbsent(
-          profile.id,
-          () => ProjectTrackingController(projects: <TrackedProject>[]),
-        );
+    final ProjectTrackingController projectController = controller
+        .projectControllerFor(profile.id);
     _navigatorKey.currentState?.pushAndRemoveUntil<void>(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => MainNavigationShell(
@@ -111,51 +89,16 @@ class _BinaMarketAppState extends State<BinaMarketApp> {
   }
 
   void _logOut(BuildContext context) {
-    _userStore.signOut();
+    controller.userStore.signOut();
     Navigator.of(context).pushReplacement<void, void>(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => _welcomeScreen(),
       ),
     );
   }
-
-  ThemeData _buildTheme() {
-    final ColorScheme colorScheme =
-        ColorScheme.fromSeed(
-          seedColor: AppColors.primary,
-          brightness: Brightness.light,
-        ).copyWith(
-          primary: AppColors.primary,
-          onPrimary: AppColors.textLight,
-          secondary: AppColors.navy,
-          onSecondary: AppColors.textLight,
-          surface: AppColors.surface,
-          onSurface: AppColors.textPrimary,
-          error: AppColors.error,
-        );
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.background,
-      dividerTheme: const DividerThemeData(color: AppColors.divider),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: AppColors.surface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.divider),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.divider),
-        ),
-      ),
-    );
-  }
 }
 
-/// The original Store, Premium and Profile directories do not yet contain
-/// screen widgets, so these tabs remain lightweight landing surfaces.
+/// Placeholder surfaces for tabs whose full screens are not connected yet.
 class _AppTabPage extends StatelessWidget {
   const _AppTabPage({
     required this.title,

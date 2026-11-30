@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app_colors.dart';
+import '../../reusable/app_colors.dart';
 
 /// Reusable text input. Validation and state are supplied by its parent.
 class CustomTextField extends StatelessWidget {

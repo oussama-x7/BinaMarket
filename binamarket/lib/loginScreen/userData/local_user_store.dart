@@ -1,4 +1,4 @@
-import '../loginScreen/models/register_model.dart';
+import '../models/register_model.dart';
 
 /// Public account information shown in the header's personal information tab.
 class LocalUserProfile {

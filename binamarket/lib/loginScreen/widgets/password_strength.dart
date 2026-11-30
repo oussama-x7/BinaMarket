@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app_colors.dart';
+import '../../reusable/app_colors.dart';
 
 /// Displays a strength level already calculated by the registration controller.
 class PasswordStrengthIndicator extends StatelessWidget {

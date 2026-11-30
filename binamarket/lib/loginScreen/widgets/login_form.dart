@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app_colors.dart';
+import '../../reusable/app_colors.dart';
 import 'auth_button.dart';
 import 'custom_text_field.dart';
 import 'password_field.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app_colors.dart';
+import '../../reusable/app_colors.dart';
 
 class AuthFooter extends StatelessWidget {
   const AuthFooter({super.key});

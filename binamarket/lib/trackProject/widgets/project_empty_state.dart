@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app_colors.dart';
+import '../../reusable/app_colors.dart';
 
 class ProjectEmptyState extends StatelessWidget {
   const ProjectEmptyState({super.key, required this.onCreateProject});

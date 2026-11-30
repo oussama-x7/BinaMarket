@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app_colors.dart';
+import '../../reusable/app_colors.dart';
 
 /// View data for a budget stage. Values and shares are prepared by the screen.
 class BudgetDistributionItem {

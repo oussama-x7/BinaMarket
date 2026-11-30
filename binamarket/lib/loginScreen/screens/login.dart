@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app_colors.dart';
+import '../../reusable/app_colors.dart';
 import '../business_logic/login_controller.dart';
 import '../business_logic/register_controller.dart';
 import '../widgets/auth_footer.dart';

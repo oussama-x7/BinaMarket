@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app_colors.dart';
+import '../../reusable/app_colors.dart';
 import '../data/mock_project_data.dart';
 
 class ProjectInformationCard extends StatelessWidget {

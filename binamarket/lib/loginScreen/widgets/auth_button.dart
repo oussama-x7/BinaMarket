@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app_colors.dart';
+import '../../reusable/app_colors.dart';
 
 /// Primary action button with presentation-only loading and disabled states.
 class AuthButton extends StatelessWidget {
