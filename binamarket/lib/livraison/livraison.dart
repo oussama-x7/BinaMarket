@@ -54,7 +54,7 @@ class _LivraisonState extends State<Livraison> {
           _buildOrderSummary(),
           const SizedBox(height: 16),
           FilledButton.icon(
-            onPressed: _showConfirmation,
+            onPressed: _showPaymentMethodSheet,
             icon: const Icon(Icons.arrow_forward, size: 20),
             label: Text(
               'Confirm Order (${_formatAmount(_logic.orderTotal)} DA)',
@@ -669,7 +669,345 @@ class _LivraisonState extends State<Livraison> {
     );
   }
 
-  Future<void> _showConfirmation() async {
+  Future<void> _showPaymentMethodSheet() async {
+    String selectedMethod = 'edahabia'; // 'edahabia' | 'cib' | 'cash'
+    final formKey = GlobalKey<FormState>();
+    final ripController = TextEditingController();
+    final holderController = TextEditingController();
+    final expiryController = TextEditingController();
+    final cvvController = TextEditingController();
+
+    final String? chosenLabel = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) {
+        final textTheme = Theme.of(sheetContext).textTheme;
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final needsCard =
+                selectedMethod == 'edahabia' || selectedMethod == 'cib';
+
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  14,
+                  20,
+                  20 + MediaQuery.of(ctx).viewInsets.bottom,
+                ),
+                child: SingleChildScrollView(
+                  child: Form(
+                    key: formKey,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 44,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceContainer,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Choose Payment Method',
+                          style: textTheme.headlineSmall?.copyWith(
+                            fontSize: 19,
+                            color: AppColors.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Total to pay: ${_formatAmount(_logic.orderTotal)} DA',
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        _paymentOptionTile(
+                          textTheme,
+                          selected: selectedMethod == 'edahabia',
+                          icon: Icons.credit_card,
+                          accentColor: const Color(0xFFD9A066),
+                          title: 'Edahabia (Algérie Poste)',
+                          subtitle: 'Pay with your Edahabia card / RIP',
+                          onTap: () =>
+                              setSheetState(() => selectedMethod = 'edahabia'),
+                        ),
+                        const SizedBox(height: 10),
+                        _paymentOptionTile(
+                          textTheme,
+                          selected: selectedMethod == 'cib',
+                          icon: Icons.account_balance,
+                          accentColor: AppColors.casbah,
+                          title: 'CIB Bank Card',
+                          subtitle: 'Pay with your Algerian CIB card / RIP',
+                          onTap: () =>
+                              setSheetState(() => selectedMethod = 'cib'),
+                        ),
+                        const SizedBox(height: 10),
+                        _paymentOptionTile(
+                          textTheme,
+                          selected: selectedMethod == 'cash',
+                          icon: Icons.payments_outlined,
+                          accentColor: AppColors.olive,
+                          title: 'Cash on Delivery (By Hand)',
+                          subtitle: 'Pay in cash when materials arrive on site',
+                          onTap: () =>
+                              setSheetState(() => selectedMethod = 'cash'),
+                        ),
+
+                        if (needsCard) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceLow,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  selectedMethod == 'edahabia'
+                                      ? 'Edahabia Card & RIP Details'
+                                      : 'CIB Card & RIP Details',
+                                  style: textTheme.labelLarge?.copyWith(
+                                    color: AppColors.onSurface,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                TextFormField(
+                                  controller: ripController,
+                                  keyboardType: TextInputType.number,
+                                  decoration: _paymentInputDeco(
+                                    'RIP / Card Number (16–20 digits)',
+                                    Icons.numbers,
+                                  ),
+                                  validator: (v) {
+                                    final cleaned =
+                                        (v ?? '').replaceAll(' ', '');
+                                    if (cleaned.length < 12) {
+                                      return 'Enter a valid card or RIP number';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 10),
+                                TextFormField(
+                                  controller: holderController,
+                                  decoration: _paymentInputDeco(
+                                    'Cardholder Full Name',
+                                    Icons.person_outline,
+                                  ),
+                                  validator: (v) =>
+                                      (v == null || v.trim().isEmpty)
+                                          ? 'Enter cardholder name'
+                                          : null,
+                                ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: expiryController,
+                                        keyboardType: TextInputType.datetime,
+                                        decoration: _paymentInputDeco(
+                                          'MM/YY',
+                                          Icons.calendar_today,
+                                        ),
+                                        validator: (v) =>
+                                            (v == null || v.trim().length < 4)
+                                                ? 'MM/YY'
+                                                : null,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: cvvController,
+                                        keyboardType: TextInputType.number,
+                                        obscureText: true,
+                                        decoration: _paymentInputDeco(
+                                          'CVV',
+                                          Icons.lock_outline,
+                                        ),
+                                        validator: (v) =>
+                                            (v == null || v.trim().length < 3)
+                                                ? '3 digits'
+                                                : null,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ] else ...[
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.oliveTint,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.verified_user,
+                                  color: AppColors.olive,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Pay in cash directly upon unloading and quality verification at your site.',
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: AppColors.onSurface,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 18),
+                        FilledButton.icon(
+                          onPressed: () {
+                            if (needsCard &&
+                                !(formKey.currentState?.validate() ?? false)) {
+                              return;
+                            }
+                            final label = switch (selectedMethod) {
+                              'edahabia' => 'Edahabia Card / RIP',
+                              'cib' => 'CIB Bank Card / RIP',
+                              _ => 'Cash on Delivery (By Hand)',
+                            };
+                            Navigator.of(sheetContext).pop(label);
+                          },
+                          icon: const Icon(Icons.check_circle_outline),
+                          label: Text(
+                            needsCard
+                                ? 'Pay & Confirm (${_formatAmount(_logic.orderTotal)} DA)'
+                                : 'Confirm Cash Order',
+                          ),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.terracotta,
+                            foregroundColor: AppColors.white,
+                            minimumSize: const Size.fromHeight(50),
+                            shape: const StadiumBorder(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    ripController.dispose();
+    holderController.dispose();
+    expiryController.dispose();
+    cvvController.dispose();
+
+    if (chosenLabel != null && mounted) {
+      await _showConfirmation(paymentLabel: chosenLabel);
+    }
+  }
+
+  Widget _paymentOptionTile(
+    TextTheme textTheme, {
+    required bool selected,
+    required IconData icon,
+    required Color accentColor,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.surfaceLow : AppColors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: selected ? AppColors.casbah : AppColors.surfaceContainer,
+            width: selected ? 1.8 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: accentColor.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: accentColor, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: textTheme.titleSmall?.copyWith(
+                      color: AppColors.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              selected ? Icons.radio_button_checked : Icons.radio_button_off,
+              color: selected ? AppColors.casbah : AppColors.outline,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _paymentInputDeco(String hint, IconData icon) {
+    return InputDecoration(
+      hintText: hint,
+      filled: true,
+      fillColor: AppColors.white,
+      prefixIcon: Icon(icon, size: 18, color: AppColors.outline),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    );
+  }
+
+  Future<void> _showConfirmation({
+    String paymentLabel = 'Cash on Delivery (By Hand)',
+  }) async {
     _logic.confirmOrder();
     if (!_logic.isOrderConfirmed) return;
 
@@ -742,8 +1080,10 @@ class _LivraisonState extends State<Livraison> {
                     const SizedBox(height: 10),
                     _summaryRow('Location', 'Zemmouri Lot B-14'),
                     const SizedBox(height: 10),
+                    _summaryRow('Payment method', paymentLabel),
+                    const SizedBox(height: 10),
                     _summaryRow(
-                      'Total due on-site',
+                      'Total due',
                       '${_formatAmount(_logic.orderTotal)} DA',
                     ),
                   ],
