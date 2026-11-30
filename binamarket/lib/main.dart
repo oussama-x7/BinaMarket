@@ -232,6 +232,7 @@ class _MainAppShellState extends State<MainAppShell> {
             children: [
               TrackProjectScreen(
                 appState: widget.appState,
+                onCreateProject: _openCreateProject,
                 onOpenCalculator: _openCalculator,
                 onOpenMarket: () => _selectTab(1),
               ),
@@ -257,8 +258,9 @@ class _MainAppShellState extends State<MainAppShell> {
                 initialWilaya: widget.appState.wilayaLabel,
                 initialCommune: widget.appState.commune,
                 activeProjectsCount: widget.appState.projects.length,
-                activeProjectSummary:
-                    '${widget.appState.activeProject.name} (${widget.appState.activeProject.phases.firstWhere((p) => p.status == 'in_progress', orElse: () => widget.appState.activeProject.phases.last).name})',
+                activeProjectSummary: widget.appState.activeProject == null
+                    ? 'No active project yet'
+                    : '${widget.appState.activeProject!.name} (${widget.appState.activeProject!.phases.firstWhere((p) => p.status == 'in_progress', orElse: () => widget.appState.activeProject!.phases.last).name})',
                 onMyProjects: () => _selectTab(0),
                 onNewProject: _openCreateProject,
                 onOrdersAndQuotes: _openDelivery,

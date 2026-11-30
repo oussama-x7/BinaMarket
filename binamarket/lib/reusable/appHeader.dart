@@ -7,7 +7,7 @@ import '../theme/colors.dart';
 
 class StitchAppHeader extends StatelessWidget implements PreferredSizeWidget {
   final List<AppProjectModel> projects;
-  final AppProjectModel activeProject;
+  final AppProjectModel? activeProject;
   final ValueChanged<String> onSelectProject;
   final VoidCallback onCreateProject;
   final VoidCallback onNotificationsTap;
@@ -73,7 +73,7 @@ class StitchAppHeader extends StatelessWidget implements PreferredSizeWidget {
                                 child: Row(
                                   children: [
                                     Icon(
-                                      p.id == activeProject.id
+                                      p.id == activeProject?.id
                                           ? Icons.check_circle
                                           : Icons.account_balance,
                                       size: 18,
@@ -126,7 +126,7 @@ class StitchAppHeader extends StatelessWidget implements PreferredSizeWidget {
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
-                                    activeProject.name,
+                                    activeProject?.name ?? 'No Projects Yet',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: textTheme.titleSmall?.copyWith(
@@ -146,24 +146,26 @@ class StitchAppHeader extends StatelessWidget implements PreferredSizeWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.ochreFixed,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          activeProject.badge,
-                          style: textTheme.labelSmall?.copyWith(
-                            color: const Color(0xFF2C1600),
-                            fontWeight: FontWeight.w700,
+                      if (activeProject != null) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.ochreFixed,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            activeProject!.badge,
+                            style: textTheme.labelSmall?.copyWith(
+                              color: const Color(0xFF2C1600),
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),

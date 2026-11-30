@@ -66,7 +66,7 @@ class AppProjectModel {
   String get badge => '${wilayaCode.padLeft(2, '0')} W';
 
   int get totalSpentDa =>
-      expenses.fold<int>(0, (sum, e) => sum + e.amountDa) + 1888000;
+      expenses.fold<int>(0, (sum, e) => sum + e.amountDa);
 
   int get remainingDa =>
       (totalBudgetDa - totalSpentDa).clamp(0, totalBudgetDa);
@@ -89,102 +89,21 @@ class AppState extends ChangeNotifier {
   int cartCount = 0;
   int unreadNotifications = 2;
 
-  // Projects
-  final List<AppProjectModel> projects = [
-    AppProjectModel(
-      id: 'proj-1',
-      name: 'Villa – Boumerdès',
-      type: 'House',
-      wilayaCode: '35',
-      wilayaName: 'Boumerdès',
-      lotLabel: 'Lot B-14',
-      areaSqm: 240,
-      totalBudgetDa: 4800000,
-      phases: [
-        ProjectPhaseItem(
-          id: 'ph1',
-          name: 'Studies & Permits',
-          percent: 6,
-          allocatedDa: 280000,
-          spentDa: 280000,
-          status: 'completed',
-        ),
-        ProjectPhaseItem(
-          id: 'ph2',
-          name: 'Foundations',
-          percent: 20,
-          allocatedDa: 980000,
-          spentDa: 980000,
-          status: 'completed',
-        ),
-        ProjectPhaseItem(
-          id: 'ph3',
-          name: 'Structural Work',
-          percent: 35,
-          allocatedDa: 1680000,
-          spentDa: 1200000,
-          status: 'in_progress',
-        ),
-        ProjectPhaseItem(
-          id: 'ph4',
-          name: 'Roofing & Waterproofing',
-          percent: 13,
-          allocatedDa: 620000,
-          spentDa: 0,
-          status: 'upcoming',
-        ),
-        ProjectPhaseItem(
-          id: 'ph5',
-          name: 'Second Fix',
-          percent: 15,
-          allocatedDa: 740000,
-          spentDa: 0,
-          status: 'upcoming',
-        ),
-        ProjectPhaseItem(
-          id: 'ph6',
-          name: 'Finishes & Exterior',
-          percent: 11,
-          allocatedDa: 500000,
-          spentDa: 0,
-          status: 'upcoming',
-        ),
-      ],
-      expenses: [
-        const ProjectExpenseItem(
-          id: 'exp-1',
-          title: 'CPJ 42.5 Cement (100 bags)',
-          dateLabel: 'May 18, 2024',
-          category: 'Structural Work',
-          amountDa: 125000,
-          source: 'Market',
-        ),
-        const ProjectExpenseItem(
-          id: 'exp-2',
-          title: 'Ground Floor Formwork Labor',
-          dateLabel: 'May 16, 2024',
-          category: 'Masonry Crew',
-          amountDa: 85000,
-          source: 'Manual',
-        ),
-        const ProjectExpenseItem(
-          id: 'exp-3',
-          title: 'Crushed Sand (2 trucks)',
-          dateLabel: 'May 12, 2024',
-          category: 'Aggregates',
-          amountDa: 42000,
-          source: 'Market',
-        ),
-      ],
-    ),
-  ];
+  // Projects (starts empty until the user creates one)
+  final List<AppProjectModel> projects = [];
 
-  String selectedProjectId = 'proj-1';
+  String? selectedProjectId;
 
-  AppProjectModel get activeProject => projects.firstWhere(
-        (p) => p.id == selectedProjectId,
-        orElse: () => projects.first,
-      );
+  bool get hasProjects => projects.isNotEmpty;
+
+  AppProjectModel? get activeProject {
+    if (projects.isEmpty) return null;
+    if (selectedProjectId == null) return projects.first;
+    for (final p in projects) {
+      if (p.id == selectedProjectId) return p;
+    }
+    return projects.first;
+  }
 
   void selectProject(String id) {
     if (selectedProjectId == id) return;
@@ -310,7 +229,9 @@ class AppState extends ChangeNotifier {
     required int amountDa,
     String source = 'Manual',
   }) {
-    activeProject.expenses.insert(
+    final project = activeProject;
+    if (project == null) return;
+    project.expenses.insert(
       0,
       ProjectExpenseItem(
         id: 'exp-${DateTime.now().millisecondsSinceEpoch}',
@@ -321,11 +242,19 @@ class AppState extends ChangeNotifier {
         source: source,
       ),
     );
+    final activeIdx = project.phases.indexWhere(
+      (p) => p.status == 'in_progress',
+    );
+    if (activeIdx != -1) {
+      project.phases[activeIdx].spentDa += amountDa;
+    }
     notifyListeners();
   }
 
   void completeActivePhase() {
-    final phases = activeProject.phases;
+    final project = activeProject;
+    if (project == null) return;
+    final phases = project.phases;
     final idx = phases.indexWhere((p) => p.status == 'in_progress');
     if (idx == -1) return;
     phases[idx].status = 'completed';

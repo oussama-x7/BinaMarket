@@ -6,12 +6,14 @@ import 'trackProjectLogic.dart';
 
 class TrackProjectScreen extends StatefulWidget {
   final AppState appState;
+  final VoidCallback onCreateProject;
   final VoidCallback onOpenCalculator;
   final VoidCallback onOpenMarket;
 
   const TrackProjectScreen({
     super.key,
     required this.appState,
+    required this.onCreateProject,
     required this.onOpenCalculator,
     required this.onOpenMarket,
   });
@@ -110,6 +112,75 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
         listenable: Listenable.merge([widget.appState, _logic]),
         builder: (context, _) {
           final project = widget.appState.activeProject;
+          if (project == null) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.04),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: const BoxDecoration(
+                          color: AppColors.surfaceLow,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.architecture,
+                          size: 30,
+                          color: AppColors.casbah,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'No Projects Yet',
+                        style: textTheme.headlineMedium?.copyWith(
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Create your first construction project to track your budget, phases, and material expenses.',
+                        textAlign: TextAlign.center,
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: AppColors.muted,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        height: 48,
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: widget.onCreateProject,
+                          icon: const Icon(Icons.add),
+                          label: const Text('Create First Project'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.terracotta,
+                            foregroundColor: AppColors.white,
+                            shape: const StadiumBorder(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
           final spentPct = (project.spentRatio * 100).round();
           final remainingPct = 100 - spentPct;
 
@@ -723,6 +794,14 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
     AppProjectModel project,
     int spentPct,
   ) {
+    final warningPhases = project.phases.where(
+      (ph) =>
+          ph.status == 'in_progress' &&
+          ph.allocatedDa > 0 &&
+          (ph.spentDa / ph.allocatedDa) >= 0.9,
+    );
+    final warningPhase = warningPhases.isNotEmpty ? warningPhases.first : null;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -771,42 +850,44 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Budget Warning Banner
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.errorContainer,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.warning, color: AppColors.brick, size: 20),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Phase Budget Alert',
-                      style: textTheme.labelMedium?.copyWith(
-                        color: AppColors.brick,
-                        fontWeight: FontWeight.w700,
+        // Budget Warning Banner (only shown when active phase reaches >= 90%)
+        if (warningPhase != null) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.errorContainer,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.warning, color: AppColors.brick, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Phase Budget Alert',
+                        style: textTheme.labelMedium?.copyWith(
+                          color: AppColors.brick,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'Structural Work is approaching 90% of its allocated budget.',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: const Color(0xFF93000A),
+                      Text(
+                        '${warningPhase.name} is at ${(warningPhase.spentDa * 100 / warningPhase.allocatedDa).round()}% of its allocated budget.',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: const Color(0xFF93000A),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 14),
+          const SizedBox(height: 14),
+        ],
 
         // Recent Expenses Header
         Row(
