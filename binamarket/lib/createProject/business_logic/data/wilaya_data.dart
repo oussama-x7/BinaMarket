@@ -23,7 +23,7 @@ class WilayaData {
     WilayaOption(code: 13, name: 'Tlemcen'),
     WilayaOption(code: 14, name: 'Tiaret'),
     WilayaOption(code: 15, name: 'Tizi Ouzou'),
-    WilayaOption(code: 16, name: 'Alger'),
+    WilayaOption(code: 16, name: 'Algiers'),
     WilayaOption(code: 17, name: 'Djelfa'),
     WilayaOption(code: 18, name: 'Jijel'),
     WilayaOption(code: 19, name: 'Sétif'),

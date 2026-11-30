@@ -117,7 +117,7 @@ class EstimationCard extends StatelessWidget {
         BudgetDistribution(items: distribution),
         const SizedBox(height: 12),
         const _InlineStatusMessage(
-          message: 'Répartition illustrative uniquement. Aucun prix réel de matériaux ou de fournisseur n’est utilisé.',
+          message: 'Illustrative breakdown only. No actual material or supplier prices are used.',
           color: AppColors.textSecondary,
         ),
       ],
@@ -142,7 +142,7 @@ class _PercentBadge extends StatelessWidget {
     child: AnimatedSwitcher(
       duration: const Duration(milliseconds: 160),
       child: Text(
-        '$percent %',
+        '$percent%',
         key: ValueKey<int>(percent),
         style: TextStyle(
           color: color,
@@ -183,7 +183,7 @@ class _EstimateSummary extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Budget saisi',
+                'Entered budget',
                 style: TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 10,

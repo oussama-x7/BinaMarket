@@ -25,7 +25,7 @@ class StepProgress extends StatelessWidget {
         Row(
           children: [
             const Text(
-              'ÉTAPE 1 SUR 2',
+              'STEP 1 OF 2',
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 11,
@@ -35,7 +35,7 @@ class StepProgress extends StatelessWidget {
             ),
             const Spacer(),
             Text(
-              '50 % complété',
+              '50% completed',
               style: TextStyle(
                 color: AppColors.primaryDark.withValues(alpha: 0.92),
                 fontSize: 11,

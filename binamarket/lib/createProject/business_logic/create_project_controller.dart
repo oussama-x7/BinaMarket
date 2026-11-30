@@ -28,6 +28,8 @@ class CreateProjectController extends ChangeNotifier {
   static const List<WilayaOption> wilayas = WilayaData.wilayas;
   static const List<BudgetShare> distributionWeights =
       ProjectEstimator.distributionWeights;
+  static const String _initialEstimationDescription =
+      'The percentages below are an indicative example, without market prices.';
 
   ProjectType? selectedProjectType;
   int? selectedWilayaCode;
@@ -43,8 +45,7 @@ class CreateProjectController extends ChangeNotifier {
 
   EstimationStatus status = EstimationStatus.initial;
   double estimationProgress = 0;
-  String estimationDescription =
-      'Les pourcentages ci-dessous sont un exemple indicatif, sans prix de marché.';
+  String estimationDescription = _initialEstimationDescription;
   String? estimationError;
   ProjectInformation? projectInformation;
   ProjectEstimate? estimate;
@@ -146,13 +147,13 @@ class CreateProjectController extends ChangeNotifier {
     estimationError = null;
     status = EstimationStatus.calculating;
     estimationProgress = 0.06;
-    estimationDescription = 'Préparation des informations du chantier…';
+    estimationDescription = 'Preparing project details…';
     _notify();
 
     const List<(double, String)> steps = <(double, String)>[
-      (0.28, 'Vérification de la surface et du budget alloué…'),
-      (0.61, 'Répartition indicative des postes de travaux…'),
-      (0.86, 'Finalisation de votre aperçu local…'),
+      (0.28, 'Checking land area and allocated budget…'),
+      (0.61, 'Allocating indicative construction stages…'),
+      (0.86, 'Finalizing your local preview…'),
     ];
 
     try {
@@ -169,12 +170,13 @@ class CreateProjectController extends ChangeNotifier {
       estimate = estimator.estimate(prepared);
       status = EstimationStatus.completed;
       estimationProgress = 1;
-      estimationDescription = 'Aperçu local terminé. Les montants réels dépendent des prix et fournisseurs de votre wilaya.';
+      estimationDescription =
+          'Local preview complete. Actual amounts depend on prices and suppliers in your wilaya.';
       _notify();
     } catch (_) {
       if (_isDisposed || generation != _calculationGeneration) return;
       status = EstimationStatus.error;
-      estimationError = 'Une erreur est survenue pendant le calcul local.';
+      estimationError = 'An error occurred during the local calculation.';
       estimationDescription = estimationError!;
       _notify();
     }
@@ -199,7 +201,7 @@ class CreateProjectController extends ChangeNotifier {
     budgetError = null;
     status = EstimationStatus.initial;
     estimationProgress = 0;
-    estimationDescription = 'Les pourcentages ci-dessous sont un exemple indicatif, sans prix de marché.';
+    estimationDescription = _initialEstimationDescription;
     estimationError = null;
     projectInformation = null;
     estimate = null;
@@ -228,7 +230,7 @@ class CreateProjectController extends ChangeNotifier {
     estimationError = null;
     status = EstimationStatus.initial;
     estimationProgress = 0;
-    estimationDescription = 'Les pourcentages ci-dessous sont un exemple indicatif, sans prix de marché.';
+    estimationDescription = _initialEstimationDescription;
   }
 
   void _refreshErrors() {

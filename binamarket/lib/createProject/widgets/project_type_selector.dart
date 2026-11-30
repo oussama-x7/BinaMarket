@@ -28,19 +28,19 @@ class ProjectTypeSelector extends StatelessWidget {
   static const List<ProjectTypeChoice> choices = <ProjectTypeChoice>[
     ProjectTypeChoice(
       id: 'maison',
-      title: 'Maison',
-      subtitle: 'R+1, villa',
+      title: 'House',
+      subtitle: '2-story, villa',
       icon: Icons.home_work_rounded,
     ),
     ProjectTypeChoice(
       id: 'ecole',
-      title: 'École',
-      subtitle: 'Éducatif',
+      title: 'School',
+      subtitle: 'Educational',
       icon: Icons.school_rounded,
     ),
     ProjectTypeChoice(
       id: 'batiment',
-      title: 'Bâtiment',
+      title: 'Building',
       subtitle: 'Commercial',
       icon: Icons.apartment_rounded,
     ),
@@ -54,7 +54,7 @@ class ProjectTypeSelector extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const ProjectFieldLabel(label: 'TYPE D’ÉDIFICE'),
+      const ProjectFieldLabel(label: 'BUILDING TYPE'),
       const SizedBox(height: 10),
       Row(
         children: choices

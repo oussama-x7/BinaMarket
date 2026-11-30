@@ -66,7 +66,7 @@ class _BudgetStageCard extends StatelessWidget {
         ),
         const SizedBox(height: 5),
         Text(
-          '${item.percentage} %',
+          '${item.percentage}%',
           style: const TextStyle(
             color: AppColors.textPrimary,
             fontSize: 15,

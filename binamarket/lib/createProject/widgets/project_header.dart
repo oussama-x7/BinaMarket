@@ -12,13 +12,13 @@ class ProjectHeader extends StatelessWidget {
     children: [
       _CircleIconButton(
         icon: Icons.arrow_back_rounded,
-        tooltip: 'Retour',
+        tooltip: 'Back',
         onPressed: onBack,
       ),
       const SizedBox(width: 13),
       const Expanded(
         child: Text(
-          'Nouveau Projet',
+          'New Project',
           style: TextStyle(
             color: AppColors.textPrimary,
             fontSize: 19,

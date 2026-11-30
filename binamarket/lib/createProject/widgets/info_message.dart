@@ -19,7 +19,7 @@ class InfoMessage extends StatelessWidget {
         SizedBox(width: 9),
         Expanded(
           child: Text(
-            'Nous estimons le coût et répartissons votre budget par étape selon un barème indicatif, sans prix fournisseur en temps réel.',
+            'We estimate the cost and break down your budget by stage using an indicative scale, without live supplier prices.',
             style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: 11,

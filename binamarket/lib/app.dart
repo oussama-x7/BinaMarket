@@ -4,7 +4,7 @@ import 'app_colors.dart';
 import 'loginScreen/screens/login.dart';
 import 'loginScreen/screens/register.dart';
 import 'welcomeScreen/welcome_screen.dart';
-import 'createProject/createProject.dart';
+import 'createProject/create_project.dart';
 
 /// Root widget of the BinaMarket application.
 class BinaMarketApp extends StatelessWidget {

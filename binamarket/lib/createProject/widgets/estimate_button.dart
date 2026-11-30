@@ -39,7 +39,7 @@ class EstimateButton extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           child: isLoading
               ? const Row(
-                  key: ValueKey<String>('chargement'),
+                  key: ValueKey<String>('loading'),
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     SizedBox.square(
@@ -50,14 +50,14 @@ class EstimateButton extends StatelessWidget {
                       ),
                     ),
                     SizedBox(width: 10),
-                    Text('Calcul en cours…'),
+                    Text('Calculating…'),
                   ],
                 )
               : const Row(
-                  key: ValueKey<String>('estimer'),
+                  key: ValueKey<String>('estimate'),
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text('Estimer mon projet'),
+                    Text('Estimate My Project'),
                     SizedBox(width: 9),
                     Icon(Icons.arrow_forward_rounded, size: 19),
                   ],

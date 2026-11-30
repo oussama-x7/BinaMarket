@@ -18,7 +18,7 @@ class ProjectNameField extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const ProjectFieldLabel(label: 'Nom du projet'),
+      const ProjectFieldLabel(label: 'Project name'),
       const SizedBox(height: 8),
       TextField(
         controller: controller,
@@ -31,7 +31,7 @@ class ProjectNameField extends StatelessWidget {
           fontWeight: FontWeight.w500,
         ),
         decoration: projectInputDecoration(
-          hintText: 'Villa R+1 Ouled Fayet',
+          hintText: 'Modern Villa, Ouled Fayet',
           prefixIcon: Icons.edit_note_rounded,
           errorText: errorText,
         ),

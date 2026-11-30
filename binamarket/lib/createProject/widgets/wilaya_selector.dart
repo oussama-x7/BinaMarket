@@ -40,7 +40,7 @@ class WilayaSelector extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ProjectFieldLabel(label: 'Wilaya du chantier'),
+        ProjectFieldLabel(label: 'Project wilaya'),
         const SizedBox(height: 8),
         Material(
           color: AppColors.background.withValues(alpha: 0.7),
@@ -93,7 +93,7 @@ class WilayaSelector extends StatelessWidget {
                 ),
               ),
               child: Text(
-                selected?.label ?? 'Rechercher et choisir une wilaya',
+                selected?.label ?? 'Search and select a wilaya',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -166,7 +166,7 @@ class _WilayaSearchSheetState extends State<_WilayaSearchSheet> {
             ),
             const SizedBox(height: 18),
             const Text(
-              'Choisir une wilaya',
+              'Select a wilaya',
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 18,
@@ -179,7 +179,7 @@ class _WilayaSearchSheetState extends State<_WilayaSearchSheet> {
               textInputAction: TextInputAction.search,
               onChanged: (String value) => setState(() => _query = value),
               decoration: InputDecoration(
-                hintText: 'Rechercher par nom ou code',
+                hintText: 'Search by name or code',
                 prefixIcon: const Icon(
                   Icons.search_rounded,
                   color: AppColors.navyLight,
@@ -209,7 +209,7 @@ class _WilayaSearchSheetState extends State<_WilayaSearchSheet> {
               child: filtered.isEmpty
                   ? const Center(
                       child: Text(
-                        'Aucune wilaya trouvée.',
+                        'No wilaya found.',
                         style: TextStyle(color: AppColors.textSecondary),
                       ),
                     )

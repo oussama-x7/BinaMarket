@@ -25,7 +25,7 @@ class SurfaceBudgetFields extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (BuildContext context, BoxConstraints constraints) {
       final Widget surfaceField = _numberField(
-        label: 'Surface terrain',
+        label: 'Land area',
         hintText: '240',
         unit: 'm²',
         icon: Icons.square_foot_rounded,
@@ -35,9 +35,9 @@ class SurfaceBudgetFields extends StatelessWidget {
         textInputAction: TextInputAction.next,
       );
       final Widget budgetField = _numberField(
-        label: 'Budget alloué',
+        label: 'Allocated budget',
         hintText: '6 500 000',
-        unit: 'DA',
+        unit: 'DZD',
         icon: Icons.account_balance_wallet_outlined,
         controller: budgetController,
         errorText: budgetError,

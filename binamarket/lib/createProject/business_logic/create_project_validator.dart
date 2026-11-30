@@ -8,41 +8,41 @@ class CreateProjectValidator {
   static const int maxAllocatedBudgetDa = 1000000000000;
 
   String? validateProjectName(String value) {
-    if (value.trim().isEmpty) return 'Saisissez le nom du projet.';
+    if (value.trim().isEmpty) return 'Enter the project name.';
     if (value.trim().length < 3) {
-      return 'Le nom doit contenir au moins 3 caractères.';
+      return 'The name must be at least 3 characters long.';
     }
     return null;
   }
 
   String? validateProjectType(ProjectType? value) {
-    if (value == null) return 'Choisissez un type de bâtiment.';
+    if (value == null) return 'Choose a building type.';
     return null;
   }
 
   String? validateWilaya(int? code, Iterable<int> availableCodes) {
     if (code == null || !availableCodes.contains(code)) {
-      return 'Sélectionnez la wilaya du chantier.';
+      return 'Select the project wilaya.';
     }
     return null;
   }
 
   String? validateSurfaceArea(String value) {
     final int? surface = parseInteger(value);
-    if (surface == null) return 'Saisissez une surface en m².';
-    if (surface <= 0) return 'La surface doit être supérieure à 0.';
+    if (surface == null) return 'Enter an area in m².';
+    if (surface <= 0) return 'The area must be greater than 0.';
     if (surface > maxSurfaceAreaSquareMeters) {
-      return 'La surface saisie est trop élevée.';
+      return 'The entered area is too large.';
     }
     return null;
   }
 
   String? validateAllocatedBudget(String value) {
     final int? budget = parseInteger(value);
-    if (budget == null) return 'Saisissez un budget en DA.';
-    if (budget <= 0) return 'Le budget doit être supérieur à 0 DA.';
+    if (budget == null) return 'Enter a budget in DZD.';
+    if (budget <= 0) return 'The budget must be greater than 0 DZD.';
     if (budget > maxAllocatedBudgetDa) {
-      return 'Le budget saisi est trop élevé.';
+      return 'The entered budget is too large.';
     }
     return null;
   }

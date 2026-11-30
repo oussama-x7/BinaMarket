@@ -173,7 +173,7 @@ class _CreateProjectState extends State<CreateProject>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text(
-          'Caractéristiques du chantier',
+          'Project Details',
           style: TextStyle(
             color: AppColors.textPrimary,
             fontSize: 20,
@@ -184,7 +184,7 @@ class _CreateProjectState extends State<CreateProject>
         ),
         const SizedBox(height: 6),
         const Text(
-          'Quelques informations pour préparer une première répartition de votre budget.',
+          'A few details to prepare an initial breakdown of your budget.',
           style: TextStyle(
             color: AppColors.textSecondary,
             fontSize: 12,
@@ -235,7 +235,7 @@ class _CreateProjectState extends State<CreateProject>
               ? const Padding(
                   padding: EdgeInsets.only(top: 9),
                   child: Text(
-                    'Renseignez les champs obligatoires pour activer l’estimation.',
+                    'Fill in the required fields to enable estimation.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: AppColors.textSecondary,
@@ -262,10 +262,10 @@ class _CreateProjectState extends State<CreateProject>
   Widget _buildEstimationPanel() {
     final EstimationStatus status = _controller.status;
     final String title = switch (status) {
-      EstimationStatus.initial => 'Aperçu de votre budget',
-      EstimationStatus.calculating => 'Calcul de votre estimation en cours…',
-      EstimationStatus.completed => 'Répartition indicative de votre budget',
-      EstimationStatus.error => 'Estimation momentanément indisponible',
+      EstimationStatus.initial => 'Budget preview',
+      EstimationStatus.calculating => 'Calculating your estimate…',
+      EstimationStatus.completed => 'Indicative budget breakdown',
+      EstimationStatus.error => 'Estimation temporarily unavailable',
     };
     final Color progressColor = status == EstimationStatus.completed
         ? AppColors.success
@@ -281,7 +281,7 @@ class _CreateProjectState extends State<CreateProject>
             percentage: item.percentage,
             amountLabel: item.amountDa == null
                 ? null
-                : '${formatBudgetAmount(item.amountDa!)} DA',
+                : '${formatBudgetAmount(item.amountDa!)} DZD',
           ),
         )
         .toList(growable: false);
@@ -295,10 +295,10 @@ class _CreateProjectState extends State<CreateProject>
       distribution: distribution,
       budgetSummary: estimate == null
           ? null
-          : '${formatBudgetAmount(estimate.projectInformation.allocatedBudgetDa)} DA',
+          : '${formatBudgetAmount(estimate.projectInformation.allocatedBudgetDa)} DZD',
       budgetPerSquareMeterSummary: estimate == null
           ? null
-          : '${formatBudgetAmount(estimate.allocatedBudgetPerSquareMeterDa)} DA',
+          : '${formatBudgetAmount(estimate.allocatedBudgetPerSquareMeterDa)} DZD',
     );
   }
 
@@ -320,7 +320,7 @@ class _CreateProjectState extends State<CreateProject>
 }
 
 String _stageLabel(ConstructionStage stage) => switch (stage) {
-  ConstructionStage.grosOeuvre => 'Gros œuvre',
-  ConstructionStage.secondOeuvre => 'Second œuvre',
-  ConstructionStage.finitions => 'Finitions',
+  ConstructionStage.grosOeuvre => 'Structural work',
+  ConstructionStage.secondOeuvre => 'Secondary work',
+  ConstructionStage.finitions => 'Finishes',
 };
