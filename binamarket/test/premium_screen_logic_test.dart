@@ -1,5 +1,5 @@
-import 'package:binamarket/premuimScreen/premiumScreen.dart';
-import 'package:binamarket/premuimScreen/premiumScreenLogic.dart';
+import 'package:binamarket/features/premium/presentation/screens/premiumScreen.dart';
+import 'package:binamarket/features/premium/logic/premiumScreenLogic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

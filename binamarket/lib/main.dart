@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 
-import 'calculator/calculator.dart';
-import 'createProject/createProject.dart';
-import 'data/app_state.dart';
-import 'livraison/livraison.dart';
-import 'loginScreen/loginScreen.dart';
-import 'notification/notification.dart';
-import 'premuimScreen/premiumScreen.dart';
-import 'profileScreen/ProfileScreen.dart';
-import 'reusable/appHeader.dart';
-import 'reusable/bottomNavBar.dart';
-import 'storeScreen/storeScreen.dart';
-import 'theme/colors.dart';
-import 'theme/theme.dart';
-import 'trackProject/trackProject.dart';
-import 'welcomeScreen/welcomeScreen.dart';
+import 'package:binamarket/features/calculator/presentation/screens/calculator.dart';
+import 'package:binamarket/features/projects/presentation/screens/createProject.dart';
+import 'package:binamarket/core/services/app_state.dart';
+import 'package:binamarket/features/delivery/presentation/screens/livraison.dart';
+import 'package:binamarket/features/auth/presentation/screens/loginScreen.dart';
+import 'package:binamarket/features/notifications/presentation/screens/notification.dart';
+import 'package:binamarket/features/premium/presentation/screens/premiumScreen.dart';
+import 'package:binamarket/features/profile/presentation/screens/ProfileScreen.dart';
+import 'package:binamarket/core/widgets/appHeader.dart';
+import 'package:binamarket/core/widgets/bottomNavBar.dart';
+import 'package:binamarket/features/store/presentation/screens/storeScreen.dart';
+import 'package:binamarket/core/theme/colors.dart';
+import 'package:binamarket/core/theme/theme.dart';
+import 'package:binamarket/features/projects/presentation/screens/trackProject.dart';
+import 'package:binamarket/features/welcome/presentation/screens/welcomeScreen.dart';
 
 void main() {
   runApp(const BinaMarketApp());

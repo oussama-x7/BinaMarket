@@ -18,31 +18,34 @@ The objective of BinaMarket is to bring construction planning, budgeting, materi
 The app follows a **feature-first architecture** with **Cubit (flutter_bloc)** for state management. Code is organised by feature, and each feature is split into three layers: data, logic and presentation.
 
 ```
-lib/
-├── main.dart                  # App entry point, providers, MaterialApp setup
+binamarket/lib/
+├── main.dart                  # App entry point, MaterialApp & MainAppShell
 │
 ├── core/                      # Shared infrastructure used across the whole app
-│   ├── config/                # App-wide configuration (base URLs, environment)
-│   ├── constants/             # Truly immutable, app-wide static values
-│   ├── theme/                 # AppTheme, colors, typography
+│   ├── config/                # App-wide configuration
+│   ├── constants/             # App-wide static values (algeria_wilayas.dart)
+│   ├── theme/                 # AppTheme, AppColors, typography (colors.dart, theme.dart)
 │   ├── database/              # Local SQLite setup (db_helper.dart)
-│   ├── widgets/               # Global reusable UI components (used by 2+ features)
-│   ├── services/              # Background tasks and external services (FCM, etc.)
+│   ├── widgets/               # Global reusable UI components (appHeader.dart, bottomNavBar.dart)
+│   ├── services/              # Shared app state & services (app_state.dart)
 │   └── router/                # Routing configuration
 │
 ├── features/                  # One folder per app feature
-│   ├── profiles/              # Example feature
+│   ├── auth/                  # Login & registration
 │   │   ├── data/
-│   │   │   ├── models/        # Data classes (toMap / fromMap)
-│   │   │   └── repositories/  # Single source of truth for the feature's data
+│   │   │   ├── models/
+│   │   │   └── repositories/
 │   │   ├── logic/
-│   │   │   ├── profiles_cubit.dart   # Business logic, emits states
-│   │   │   └── profiles_state.dart   # State definitions
 │   │   └── presentation/
-│   │       ├── screens/       # Full screens
-│   │       └── widgets/       # Widgets used only by this feature
-│   │
-│   └── medical_records/       # Example feature (same internal layout)
+│   │       └── screens/
+│   ├── calculator/            # Construction material estimator
+│   ├── delivery/              # Cart & delivery (livraison)
+│   ├── notifications/         # Alerts & activity feed
+│   ├── premium/               # Expert services & professionals
+│   ├── profile/               # Profile, settings & personal information
+│   ├── projects/              # Project creation & tracking
+│   ├── store/                 # Materials marketplace
+│   └── welcome/               # Onboarding / landing screen
 │
 └── l10n/                      # Localisation files (.arb), one per language
 ```
