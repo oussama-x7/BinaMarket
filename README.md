@@ -82,4 +82,4 @@ Local DB (SQLite)  /  Backend API  /  Cloud services
 2. Add the model, repository, Cubit and State.
 3. Register the Cubit in `MultiBlocProvider` in `main.dart`.
 4. Add the screens and connect them with `BlocBuilder`.
-5. Add the new strings to every `.arb` file in `l10n/`.
+5. Add the new strings to every `.arb` file in `l10n/`.z
