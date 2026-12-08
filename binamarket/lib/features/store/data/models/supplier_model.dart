@@ -7,6 +7,7 @@ class SupplierModel {
   final int? wilayaCode;
   final String? phone;
   final double? rating;
+  final bool isVerified;
   final String createdAt;
 
   const SupplierModel({
@@ -16,6 +17,7 @@ class SupplierModel {
     this.wilayaCode,
     this.phone,
     this.rating,
+    this.isVerified = false,
     required this.createdAt,
   });
 
@@ -27,6 +29,7 @@ class SupplierModel {
       wilayaCode: map[SupplierCols.wilayaCode] as int?,
       phone: map[SupplierCols.phone] as String?,
       rating: (map[SupplierCols.rating] as num?)?.toDouble(),
+      isVerified: (map[SupplierCols.isVerified] as int? ?? 0) == 1,
       createdAt: map[SupplierCols.createdAt] as String,
     );
   }
@@ -39,6 +42,7 @@ class SupplierModel {
       SupplierCols.wilayaCode: wilayaCode,
       SupplierCols.phone: phone,
       SupplierCols.rating: rating,
+      SupplierCols.isVerified: isVerified ? 1 : 0,
       SupplierCols.createdAt: createdAt,
     };
   }
@@ -50,6 +54,7 @@ class SupplierModel {
     int? wilayaCode,
     String? phone,
     double? rating,
+    bool? isVerified,
     String? createdAt,
   }) {
     return SupplierModel(
@@ -59,6 +64,7 @@ class SupplierModel {
       wilayaCode: wilayaCode ?? this.wilayaCode,
       phone: phone ?? this.phone,
       rating: rating ?? this.rating,
+      isVerified: isVerified ?? this.isVerified,
       createdAt: createdAt ?? this.createdAt,
     );
   }

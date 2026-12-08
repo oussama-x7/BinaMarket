@@ -1,67 +1,67 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:binamarket/core/services/app_state.dart';
+import 'package:binamarket/core/constants/algeria_wilayas.dart';
 import 'package:binamarket/core/theme/colors.dart';
+import 'package:binamarket/features/delivery/logic/delivery_cubit.dart';
+import 'package:binamarket/features/delivery/logic/delivery_state.dart';
+import 'package:binamarket/features/projects/logic/projects_cubit.dart';
+import 'package:binamarket/features/store/data/models/store_product_model.dart';
 import 'package:binamarket/features/store/logic/storeScreenLogic.dart';
+import 'package:binamarket/features/store/logic/store_cubit.dart';
+import 'package:binamarket/features/store/logic/store_state.dart';
 import 'package:binamarket/features/store/presentation/widgets/storeCategoryGrid.dart';
 import 'package:binamarket/features/store/presentation/widgets/storeFilterSheet.dart';
 import 'package:binamarket/features/store/presentation/widgets/storeProductCard.dart';
 
 class StoreScreen extends StatefulWidget {
-  final AppState? appState;
-
-  const StoreScreen({super.key, this.appState});
+  const StoreScreen({super.key});
 
   @override
   State<StoreScreen> createState() => _StoreScreenState();
 }
 
 class _StoreScreenState extends State<StoreScreen> {
-  late final StoreScreenLogic _logic;
-  int _lastFilterVersion = 0;
+  static final Map<int, String> _wilayaNameByCode = {
+    for (final w in algeriaWilayas) int.parse(w.code): w.name,
+  };
+
+  late final TextEditingController _searchController;
 
   @override
   void initState() {
     super.initState();
-    _logic = StoreScreenLogic();
-    widget.appState?.addListener(_onAppStateChanged);
-  }
-
-  void _onAppStateChanged() {
-    final state = widget.appState;
-    if (state == null) return;
-    if (state.marketFilterVersion != _lastFilterVersion) {
-      _lastFilterVersion = state.marketFilterVersion;
-      _logic.applyExternalTarget(
-        categoryId: state.marketCategoryId,
-        searchQuery: state.marketSearchQuery,
-      );
-    }
+    final initialQuery = context.read<MarketplaceCubit>().state.searchQuery;
+    _searchController = TextEditingController(text: initialQuery);
+    _searchController.addListener(() {
+      context.read<MarketplaceCubit>().setSearchQuery(_searchController.text);
+    });
   }
 
   @override
   void dispose() {
-    widget.appState?.removeListener(_onAppStateChanged);
-    _logic.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
-  void _openFilterSheet() {
+  void _openFilterSheet(MarketplaceState state) {
+    final cubit = context.read<MarketplaceCubit>();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => StoreFilterSheet(
-        initialPriceRange: _logic.priceRange,
-        initialInStockOnly: _logic.inStockOnly,
-        initialDeliveryToWilaya: _logic.deliveryToWilaya,
-        initialVerifiedOnly: _logic.verifiedOnly,
-        onReset: _logic.resetFilters,
+        initialPriceRange: RangeValues(state.minPrice, state.maxPrice),
+        initialInStockOnly: state.inStockOnly,
+        initialDeliveryToWilaya: state.deliveryOnly,
+        initialVerifiedOnly: state.verifiedOnly,
+        onReset: cubit.resetFilters,
         onApply: (range, inStock, delivery, verified) {
-          _logic.applyFilters(
-            priceRange: range,
+          cubit.applyFilters(
+            minPrice: range.start,
+            maxPrice: range.end,
             inStockOnly: inStock,
-            deliveryToWilaya: delivery,
+            deliveryOnly: delivery,
             verifiedOnly: verified,
           );
         },
@@ -69,33 +69,120 @@ class _StoreScreenState extends State<StoreScreen> {
     );
   }
 
-  void _onAddToCart(StoreProduct product) {
-    _logic.addToCart(product);
+  Future<void> _onAddToCart(StoreProductModel product) async {
+    final selectedProjectId =
+        context.read<ProjectsCubit>().state.selectedProjectId;
+    if (selectedProjectId == null || product.id == null) {
+      _showSnackBar('Please create or select a project first.');
+      return;
+    }
+
+    final ordersCubit = context.read<OrdersCubit>();
+    final existing = ordersCubit.state.items.where(
+      (i) => i.item.productId == product.id,
+    );
+    final nextQty = existing.isNotEmpty ? existing.first.item.quantity + 1 : 1;
+
+    await ordersCubit.addOrUpdateItem(product.id!, nextQty);
+    if (!mounted) return;
+    final count = ordersCubit.state.itemCount;
+    _showSnackBar('Added ${product.name} to cart ($count items).');
+  }
+
+  void _showSnackBar(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.mineral,
-          content: Text(
-            'Added ${product.title} to cart (${_logic.cartCount} items).',
-          ),
+          content: Text(message),
         ),
       );
+  }
+
+  (IconData, Color, Color) _previewStyle(StoreProductModel p) {
+    return switch (p.category) {
+      'bricks' => (
+          Icons.grid_view,
+          const Color(0xFFFFDBCD),
+          AppColors.terracotta,
+        ),
+      'steel' => (
+          Icons.reorder,
+          AppColors.surfaceContainer,
+          AppColors.primary,
+        ),
+      _ when p.name.toLowerCase().contains('sand') => (
+          Icons.landscape,
+          AppColors.ochreFixed,
+          const Color(0xFF825422),
+        ),
+      _ => (
+          Icons.inventory_2,
+          AppColors.surfaceLow,
+          AppColors.casbah,
+        ),
+    };
+  }
+
+  (Color, Color) _normColors(StoreProductModel p) {
+    return switch (p.category) {
+      'bricks' => (AppColors.ochreFixed, const Color(0xFF2C1600)),
+      'steel' => (AppColors.surfaceHigh, AppColors.primary),
+      _ when p.name.toLowerCase().contains('sand') => (
+          AppColors.surfaceLow,
+          AppColors.muted,
+        ),
+      _ => (AppColors.surfaceLow, AppColors.primary),
+    };
   }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final selectedProject =
+        context.select((ProjectsCubit c) => c.state.selectedProject);
+    final ordersLoading = context.select(
+      (OrdersCubit c) => c.state.status == OrdersStatus.loading,
+    );
+
+    final String deliveryBannerText;
+    if (selectedProject != null) {
+      final wCode = (selectedProject.wilayaCode ?? 0).toString().padLeft(2, '0');
+      final wName = _wilayaNameByCode[selectedProject.wilayaCode] ?? 'Algeria';
+      deliveryBannerText = 'Wilaya $wCode – $wName (${selectedProject.name})';
+    } else {
+      deliveryBannerText = 'Select or create a project for delivery';
+    }
 
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
-        child: ListenableBuilder(
-          listenable: _logic,
-          builder: (context, _) {
-            final products = _logic.filteredProducts;
-            final filterCount = _logic.activeFilterCount;
+        child: BlocConsumer<MarketplaceCubit, MarketplaceState>(
+          listenWhen: (prev, curr) =>
+              prev.externalFilterVersion != curr.externalFilterVersion ||
+              (curr.status == MarketplaceStatus.failure &&
+                  curr.errorMessage != null &&
+                  curr.errorMessage != prev.errorMessage),
+          listener: (context, state) {
+            if (_searchController.text != state.searchQuery) {
+              _searchController.text = state.searchQuery;
+            }
+            if (state.status == MarketplaceStatus.failure &&
+                state.errorMessage != null) {
+              _showSnackBar(state.errorMessage!);
+            }
+          },
+          builder: (context, state) {
+            final cubit = context.read<MarketplaceCubit>();
+            final products = state.filteredProducts;
+            final filterCount = state.activeFilterCount;
+
+            if (state.status == MarketplaceStatus.loading &&
+                state.allProducts.isEmpty) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
             return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -145,7 +232,7 @@ class _StoreScreenState extends State<StoreScreen> {
                                 ),
                               ),
                               Text(
-                                'Wilaya 35 – Boumerdès (Lot B-14)',
+                                deliveryBannerText,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: textTheme.titleMedium?.copyWith(
@@ -158,7 +245,7 @@ class _StoreScreenState extends State<StoreScreen> {
                         ),
                         const SizedBox(width: 8),
                         GestureDetector(
-                          onTap: _openFilterSheet,
+                          onTap: () => _openFilterSheet(state),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
@@ -218,7 +305,7 @@ class _StoreScreenState extends State<StoreScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: TextField(
-                            controller: _logic.searchController,
+                            controller: _searchController,
                             style: textTheme.bodyMedium?.copyWith(
                               color: AppColors.onSurface,
                             ),
@@ -231,9 +318,12 @@ class _StoreScreenState extends State<StoreScreen> {
                             ),
                           ),
                         ),
-                        if (_logic.searchController.text.isNotEmpty)
+                        if (_searchController.text.isNotEmpty)
                           GestureDetector(
-                            onTap: _logic.clearSearch,
+                            onTap: () {
+                              _searchController.clear();
+                              cubit.setSearchQuery('');
+                            },
                             child: Container(
                               width: 30,
                               height: 30,
@@ -255,9 +345,9 @@ class _StoreScreenState extends State<StoreScreen> {
 
                   // Category Tiles
                   StoreCategoryGrid(
-                    categories: _logic.categories,
-                    selectedCategoryId: _logic.selectedCategoryId,
-                    onSelectCategory: _logic.toggleCategory,
+                    categories: StoreUiHelpers.categories,
+                    selectedCategoryId: state.selectedCategoryId,
+                    onSelectCategory: cubit.toggleCategory,
                   ),
 
                   // Amazigh Zigzag Divider
@@ -290,7 +380,7 @@ class _StoreScreenState extends State<StoreScreen> {
                           label: filterCount > 0
                               ? 'Filters ($filterCount)'
                               : 'Filters',
-                          onTap: _openFilterSheet,
+                          onTap: () => _openFilterSheet(state),
                         ),
                         const SizedBox(width: 8),
                         _buildChip(
@@ -298,35 +388,34 @@ class _StoreScreenState extends State<StoreScreen> {
                           bgColor: AppColors.white,
                           textColor: AppColors.onSurface,
                           icon: Icons.unfold_more,
-                          label: _logic.sortAscending
+                          label: state.sortAscending
                               ? 'Sort: Price ↑'
                               : 'Sort: Price ↓',
-                          onTap: _logic.toggleSort,
+                          onTap: cubit.toggleSort,
                         ),
                         const SizedBox(width: 8),
                         _buildChip(
                           textTheme,
-                          bgColor: _logic.inStockOnly
+                          bgColor: state.inStockOnly
                               ? AppColors.ochreFixed
                               : AppColors.white,
-                          textColor: _logic.inStockOnly
+                          textColor: state.inStockOnly
                               ? const Color(0xFF2C1600)
                               : AppColors.muted,
                           icon: Icons.check_circle,
                           label: 'In Stock',
-                          onTap: _logic.toggleInStockOnly,
+                          onTap: cubit.toggleInStockOnly,
                         ),
-                        if (_logic.selectedCategoryId != null) ...[
+                        if (state.selectedCategoryId != null) ...[
                           const SizedBox(width: 8),
                           _buildChip(
                             textTheme,
                             bgColor: AppColors.surfaceHigh,
                             textColor: AppColors.primary,
                             icon: Icons.close,
-                            label: _logic.selectedCategoryId!.toUpperCase(),
-                            onTap: () => _logic.toggleCategory(
-                              _logic.selectedCategoryId!,
-                            ),
+                            label: state.selectedCategoryId!.toUpperCase(),
+                            onTap: () =>
+                                cubit.toggleCategory(state.selectedCategoryId!),
                           ),
                         ],
                       ],
@@ -336,32 +425,41 @@ class _StoreScreenState extends State<StoreScreen> {
 
                   // Product Feed or Empty State
                   if (products.isEmpty)
-                    _buildEmptyState(textTheme)
+                    _buildEmptyState(textTheme, cubit)
                   else
-                    ...products.map(
-                      (p) => Padding(
+                    ...products.map((p) {
+                      final (icon, previewBg, previewIcon) = _previewStyle(p);
+                      final (normBg, normText) = _normColors(p);
+                      final stockCount = p.stock ?? 0;
+                      final inStock = stockCount > 0;
+                      final stockLabel = inStock
+                          ? 'In stock ($stockCount ${p.unit ?? 'units'})'
+                          : 'Temporarily out';
+
+                      return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: StoreProductCard(
-                          productIcon: p.icon,
-                          previewBgColor: p.previewBgColor,
-                          previewIconColor: p.previewIconColor,
-                          specBadge: p.specBadge,
-                          updatedLabel: p.updatedLabel,
-                          normBadge: p.normBadge,
-                          normBadgeBg: p.normBadgeBg,
-                          normBadgeText: p.normBadgeText,
-                          title: p.title,
-                          supplierName: p.supplierName,
-                          isVerifiedSupplier: p.isVerifiedSupplier,
-                          priceText: p.formattedPrice,
-                          unitText: p.unitText,
-                          inStock: p.inStock,
-                          stockLabel: p.stockLabel,
-                          deliveryLabel: p.deliveryLabel,
-                          onAddToCart: () => _onAddToCart(p),
+                          productIcon: icon,
+                          previewBgColor: previewBg,
+                          previewIconColor: previewIcon,
+                          specBadge: p.specBadge ?? '',
+                          updatedLabel: p.updatedLabel ?? '',
+                          normBadge: p.normBadge ?? '',
+                          normBadgeBg: normBg,
+                          normBadgeText: normText,
+                          title: p.name,
+                          supplierName: state.supplierNameFor(p),
+                          isVerifiedSupplier: state.isVerifiedFor(p),
+                          priceText: StoreUiHelpers.formatPrice(p.price),
+                          unitText: 'DA / ${p.unit ?? 'unit'}',
+                          inStock: inStock,
+                          stockLabel: stockLabel,
+                          deliveryLabel: p.deliveryLabel ?? 'Delivery available',
+                          onAddToCart:
+                              ordersLoading ? () {} : () => _onAddToCart(p),
                         ),
-                      ),
-                    ),
+                      );
+                    }),
                 ],
               ),
             );
@@ -382,7 +480,7 @@ class _StoreScreenState extends State<StoreScreen> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: bgColor,
           borderRadius: BorderRadius.circular(999),
@@ -397,8 +495,8 @@ class _StoreScreenState extends State<StoreScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 17, color: textColor),
-            const SizedBox(width: 6),
+            Icon(icon, size: 15, color: textColor),
+            const SizedBox(width: 5),
             Text(
               label,
               style: textTheme.labelMedium?.copyWith(
@@ -412,11 +510,11 @@ class _StoreScreenState extends State<StoreScreen> {
     );
   }
 
-  Widget _buildEmptyState(TextTheme textTheme) {
+  Widget _buildEmptyState(TextTheme textTheme, MarketplaceCubit cubit) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLow,
+        color: AppColors.white,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -424,41 +522,41 @@ class _StoreScreenState extends State<StoreScreen> {
           Container(
             width: 56,
             height: 56,
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(16),
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceLow,
+              shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.search_off,
-              size: 28,
               color: AppColors.casbah,
+              size: 28,
             ),
           ),
           const SizedBox(height: 12),
           Text(
-            'No matching materials found',
-            style: textTheme.headlineSmall?.copyWith(
+            'No matching materials',
+            style: textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
               color: AppColors.onSurface,
-              fontSize: 17,
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            'Try expanding your delivery area or clearing active filters.',
+            'Try clearing your search or expanding the price range.',
             textAlign: TextAlign.center,
-            style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+            style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
           ),
           const SizedBox(height: 14),
-          ElevatedButton.icon(
-            onPressed: _logic.resetFilters,
-            icon: const Icon(Icons.restart_alt, size: 18),
-            label: const Text('Reset Filters'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.white,
-              foregroundColor: AppColors.casbah,
-              elevation: 0,
+          FilledButton(
+            onPressed: () {
+              _searchController.clear();
+              cubit.resetFilters();
+            },
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.casbah,
               shape: const StadiumBorder(),
             ),
+            child: const Text('Reset Filters'),
           ),
         ],
       ),
@@ -475,17 +573,14 @@ class _ZigzagPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = color
-      ..strokeWidth = 1.3
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+      ..strokeWidth = 1.6
+      ..style = PaintingStyle.stroke;
 
-    final path = Path()..moveTo(0, size.height * 0.6);
     const step = 12.0;
-    bool up = true;
-    for (double x = step / 2; x <= size.width; x += step / 2) {
-      path.lineTo(x, up ? 0 : size.height * 0.6);
-      up = !up;
+    final path = Path()..moveTo(0, size.height / 2);
+    for (double x = 0; x + step <= size.width; x += step) {
+      path.lineTo(x + step / 2, 0);
+      path.lineTo(x + step, size.height);
     }
     canvas.drawPath(path, paint);
   }

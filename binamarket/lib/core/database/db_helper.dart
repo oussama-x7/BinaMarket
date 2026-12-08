@@ -16,7 +16,7 @@ class DbHelper {
 
   static final DbHelper instance = DbHelper._();
   static const String _dbName = 'binamarket.db';
-  static const int _dbVersion = 2;
+  static const int _dbVersion = 3;
 
   Database? _database;
   Duration? lastSeedDuration;
@@ -132,6 +132,7 @@ class DbHelper {
         ${SupplierCols.wilayaCode} INTEGER,
         ${SupplierCols.phone} TEXT,
         ${SupplierCols.rating} REAL,
+        ${SupplierCols.isVerified} INTEGER NOT NULL DEFAULT 0,
         ${SupplierCols.createdAt} TEXT NOT NULL,
         FOREIGN KEY (${SupplierCols.wilayaCode}) REFERENCES ${DbTables.wilayas}(${WilayaCols.code}) ON DELETE SET NULL
       )
@@ -170,6 +171,11 @@ class DbHelper {
         ${StoreProductCols.price} REAL NOT NULL,
         ${StoreProductCols.stock} INTEGER,
         ${StoreProductCols.imageUrl} TEXT,
+        ${StoreProductCols.specBadge} TEXT,
+        ${StoreProductCols.normBadge} TEXT,
+        ${StoreProductCols.updatedLabel} TEXT,
+        ${StoreProductCols.deliveryLabel} TEXT,
+        ${StoreProductCols.hasDelivery} INTEGER NOT NULL DEFAULT 1,
         ${StoreProductCols.supplierId} INTEGER,
         FOREIGN KEY (${StoreProductCols.supplierId}) REFERENCES ${DbTables.suppliers}(${SupplierCols.id}) ON DELETE SET NULL
       )
@@ -297,6 +303,8 @@ class DbHelper {
         ${OrderCols.wilayaCode} INTEGER,
         ${OrderCols.communeId} INTEGER,
         ${OrderCols.address} TEXT,
+        ${OrderCols.deliveryMethod} TEXT NOT NULL DEFAULT 'direct' CHECK(${OrderCols.deliveryMethod} IN ('direct', 'pickup')),
+        ${OrderCols.paymentMethod} TEXT CHECK(${OrderCols.paymentMethod} IS NULL OR ${OrderCols.paymentMethod} IN ('edahabia', 'cib', 'cash')),
         ${OrderCols.deliveryFee} REAL NOT NULL DEFAULT 0,
         ${OrderCols.total} REAL NOT NULL DEFAULT 0,
         ${OrderCols.createdAt} TEXT NOT NULL,
@@ -404,7 +412,8 @@ class DbHelper {
         WilayaCols.lat: w.lat,
         WilayaCols.lng: w.lng,
         WilayaCols.deliveryAvailable: 1,
-        WilayaCols.deliveryFee: 0.0,
+        // TODO: real per-wilaya delivery fees will come from the backend
+        WilayaCols.deliveryFee: 24000.0,
       });
     }
 
@@ -435,6 +444,44 @@ class DbHelper {
       await db.execute(
         'ALTER TABLE ${DbTables.calculatorEstimates} '
         'ADD COLUMN ${CalculatorEstimateCols.lossPercent} INTEGER NOT NULL DEFAULT 10',
+      );
+    }
+    if (oldVersion < 3) {
+      await db.execute(
+        'ALTER TABLE ${DbTables.suppliers} '
+        'ADD COLUMN ${SupplierCols.isVerified} INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute(
+        'ALTER TABLE ${DbTables.storeProducts} '
+        'ADD COLUMN ${StoreProductCols.specBadge} TEXT',
+      );
+      await db.execute(
+        'ALTER TABLE ${DbTables.storeProducts} '
+        'ADD COLUMN ${StoreProductCols.normBadge} TEXT',
+      );
+      await db.execute(
+        'ALTER TABLE ${DbTables.storeProducts} '
+        'ADD COLUMN ${StoreProductCols.updatedLabel} TEXT',
+      );
+      await db.execute(
+        'ALTER TABLE ${DbTables.storeProducts} '
+        'ADD COLUMN ${StoreProductCols.deliveryLabel} TEXT',
+      );
+      await db.execute(
+        'ALTER TABLE ${DbTables.storeProducts} '
+        'ADD COLUMN ${StoreProductCols.hasDelivery} INTEGER NOT NULL DEFAULT 1',
+      );
+      await db.execute(
+        'ALTER TABLE ${DbTables.orders} '
+        "ADD COLUMN ${OrderCols.deliveryMethod} TEXT NOT NULL DEFAULT 'direct' CHECK(${OrderCols.deliveryMethod} IN ('direct', 'pickup'))",
+      );
+      await db.execute(
+        'ALTER TABLE ${DbTables.orders} '
+        "ADD COLUMN ${OrderCols.paymentMethod} TEXT CHECK(${OrderCols.paymentMethod} IS NULL OR ${OrderCols.paymentMethod} IN ('edahabia', 'cib', 'cash'))",
+      );
+      // TODO: real per-wilaya delivery fees will come from the backend
+      await db.execute(
+        'UPDATE ${DbTables.wilayas} SET ${WilayaCols.deliveryFee} = 24000 WHERE ${WilayaCols.deliveryFee} = 0',
       );
     }
   }

@@ -60,6 +60,7 @@ erDiagram
         INTEGER wilaya_code FK
         TEXT phone
         REAL rating
+        INTEGER is_verified
         TEXT created_at
     }
 
@@ -84,6 +85,11 @@ erDiagram
         REAL price
         INTEGER stock
         TEXT image_url
+        TEXT spec_badge
+        TEXT norm_badge
+        TEXT updated_label
+        TEXT delivery_label
+        INTEGER has_delivery
         INTEGER supplier_id FK
     }
 
@@ -157,6 +163,8 @@ erDiagram
         INTEGER wilaya_code FK
         INTEGER commune_id FK
         TEXT address
+        TEXT delivery_method
+        TEXT payment_method
         REAL delivery_fee
         REAL total
         TEXT created_at

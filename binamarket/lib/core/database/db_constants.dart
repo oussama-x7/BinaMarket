@@ -54,6 +54,7 @@ abstract final class SupplierCols {
   static const wilayaCode = 'wilaya_code';
   static const phone = 'phone';
   static const rating = 'rating';
+  static const isVerified = 'is_verified';
   static const createdAt = 'created_at';
 }
 
@@ -78,6 +79,11 @@ abstract final class StoreProductCols {
   static const price = 'price';
   static const stock = 'stock';
   static const imageUrl = 'image_url';
+  static const specBadge = 'spec_badge';
+  static const normBadge = 'norm_badge';
+  static const updatedLabel = 'updated_label';
+  static const deliveryLabel = 'delivery_label';
+  static const hasDelivery = 'has_delivery';
   static const supplierId = 'supplier_id';
 }
 
@@ -151,6 +157,8 @@ abstract final class OrderCols {
   static const wilayaCode = 'wilaya_code';
   static const communeId = 'commune_id';
   static const address = 'address';
+  static const deliveryMethod = 'delivery_method';
+  static const paymentMethod = 'payment_method';
   static const deliveryFee = 'delivery_fee';
   static const total = 'total';
   static const createdAt = 'created_at';

@@ -4,6 +4,13 @@ import 'package:binamarket/features/calculator/data/models/calculator_estimate_m
 import 'package:binamarket/features/calculator/data/models/calculator_material_item_model.dart';
 
 class CalculatorRepository {
+  static const Map<String, String> materialToProductName = {
+    'CPJ-CEM II / 42.5 Cement': 'CPJ 42.5 Cement – Chlef',
+    'Terracotta Bricks (8 & 12 holes)': 'Red Clay Bricks (8 holes)',
+    'High-Bond Steel (FeE500)': 'FeE500 HA Steel Rebar (12m)',
+    'Washed Quarry Sand (0/4)': 'Washed River Sand 0/4',
+  };
+
   final DbHelper _dbHelper;
 
   CalculatorRepository({DbHelper? dbHelper})
@@ -148,9 +155,27 @@ class CalculatorRepository {
       final estimateId =
           await txn.insert(DbTables.calculatorEstimates, estimate.toMap());
       for (final item in items) {
+        int? matchedProductId = item.productId;
+        if (matchedProductId == null) {
+          final targetProductName = materialToProductName[item.materialName];
+          if (targetProductName != null) {
+            final prodRows = await txn.query(
+              DbTables.storeProducts,
+              columns: [StoreProductCols.id],
+              where: '${StoreProductCols.name} = ?',
+              whereArgs: [targetProductName],
+              limit: 1,
+            );
+            if (prodRows.isNotEmpty) {
+              matchedProductId = prodRows.first[StoreProductCols.id] as int?;
+            }
+          }
+        }
         await txn.insert(
           DbTables.calculatorMaterialItems,
-          item.copyWith(estimateId: estimateId).toMap(),
+          item
+              .copyWith(estimateId: estimateId, productId: matchedProductId)
+              .toMap(),
         );
       }
       return estimateId;

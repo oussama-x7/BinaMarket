@@ -1,3 +1,5 @@
+import 'package:sqflite/sqflite.dart';
+
 import 'package:binamarket/core/database/db_constants.dart';
 import 'package:binamarket/core/database/db_helper.dart';
 import 'package:binamarket/features/store/data/models/store_product_model.dart';
@@ -131,5 +133,116 @@ class StoreRepository {
       where: '${SupplierCols.id} = ?',
       whereArgs: [id],
     );
+  }
+
+  /// Idempotently seeds the 4 initial suppliers and 4 products from the
+  /// existing hardcoded catalogue if both tables are empty.
+  // TODO: replace local catalogue seed with backend API sync
+  Future<void> seedCatalogueIfEmpty() async {
+    final db = await _dbHelper.database;
+    final supCount = Sqflite.firstIntValue(
+          await db.rawQuery('SELECT COUNT(*) FROM ${DbTables.suppliers}'),
+        ) ??
+        0;
+    final prodCount = Sqflite.firstIntValue(
+          await db.rawQuery('SELECT COUNT(*) FROM ${DbTables.storeProducts}'),
+        ) ??
+        0;
+    if (supCount > 0 || prodCount > 0) return;
+
+    final now = DateTime.now().toIso8601String();
+    final batch = db.batch();
+
+    batch.insert(DbTables.suppliers, {
+      SupplierCols.id: 1,
+      SupplierCols.remoteId: 'sup-1',
+      SupplierCols.name: 'Matériaux Mitidja & Fils',
+      SupplierCols.wilayaCode: 9,
+      SupplierCols.isVerified: 1,
+      SupplierCols.createdAt: now,
+    });
+    batch.insert(DbTables.suppliers, {
+      SupplierCols.id: 2,
+      SupplierCols.remoteId: 'sup-2',
+      SupplierCols.name: 'Briqueterie Centrale Boumerdès',
+      SupplierCols.wilayaCode: 35,
+      SupplierCols.isVerified: 1,
+      SupplierCols.createdAt: now,
+    });
+    batch.insert(DbTables.suppliers, {
+      SupplierCols.id: 3,
+      SupplierCols.remoteId: 'sup-3',
+      SupplierCols.name: 'Comptoir Métallurgique El-Harrach',
+      SupplierCols.wilayaCode: 16,
+      SupplierCols.isVerified: 1,
+      SupplierCols.createdAt: now,
+    });
+    batch.insert(DbTables.suppliers, {
+      SupplierCols.id: 4,
+      SupplierCols.remoteId: 'sup-4',
+      SupplierCols.name: 'Carrières du Sahel',
+      SupplierCols.wilayaCode: 42,
+      SupplierCols.isVerified: 1,
+      SupplierCols.createdAt: now,
+    });
+
+    batch.insert(DbTables.storeProducts, {
+      StoreProductCols.remoteId: 'p1',
+      StoreProductCols.name: 'CPJ 42.5 Cement – Chlef',
+      StoreProductCols.category: 'cement',
+      StoreProductCols.unit: 'bag',
+      StoreProductCols.price: 1250.0,
+      StoreProductCols.stock: 1400,
+      StoreProductCols.specBadge: '50 kg',
+      StoreProductCols.normBadge: 'NA Norm',
+      StoreProductCols.updatedLabel: 'Updated 2 days ago',
+      StoreProductCols.deliveryLabel: 'Delivery available',
+      StoreProductCols.hasDelivery: 1,
+      StoreProductCols.supplierId: 1,
+    });
+    batch.insert(DbTables.storeProducts, {
+      StoreProductCols.remoteId: 'p2',
+      StoreProductCols.name: 'Red Clay Bricks (8 holes)',
+      StoreProductCols.category: 'bricks',
+      StoreProductCols.unit: 'pc',
+      StoreProductCols.price: 48.0,
+      StoreProductCols.stock: 8000,
+      StoreProductCols.specBadge: '20x10x6.5',
+      StoreProductCols.normBadge: 'Boumerdès',
+      StoreProductCols.updatedLabel: 'Updated yesterday',
+      StoreProductCols.deliveryLabel: 'Delivery available',
+      StoreProductCols.hasDelivery: 1,
+      StoreProductCols.supplierId: 2,
+    });
+    batch.insert(DbTables.storeProducts, {
+      StoreProductCols.remoteId: 'p3',
+      StoreProductCols.name: 'FeE500 HA Steel Rebar (12m)',
+      StoreProductCols.category: 'steel',
+      StoreProductCols.unit: 'tonne',
+      StoreProductCols.price: 108000.0,
+      StoreProductCols.stock: 24,
+      StoreProductCols.specBadge: 'Ø12mm',
+      StoreProductCols.normBadge: 'TOSYALI',
+      StoreProductCols.updatedLabel: 'Updated today',
+      StoreProductCols.deliveryLabel: 'Delivery available',
+      StoreProductCols.hasDelivery: 1,
+      StoreProductCols.supplierId: 3,
+    });
+    batch.insert(DbTables.storeProducts, {
+      StoreProductCols.remoteId: 'p4',
+      StoreProductCols.name: 'Washed River Sand 0/4',
+      StoreProductCols.category: 'cement',
+      StoreProductCols.unit: 'm³',
+      StoreProductCols.price: 2800.0,
+      StoreProductCols.stock: 0,
+      StoreProductCols.specBadge: '0/4 washed',
+      StoreProductCols.normBadge: 'Quarry',
+      StoreProductCols.updatedLabel: 'Updated 3 days ago',
+      StoreProductCols.deliveryLabel: 'Site pickup only',
+      StoreProductCols.hasDelivery: 0,
+      StoreProductCols.supplierId: 4,
+    });
+
+    await batch.commit(noResult: true);
   }
 }

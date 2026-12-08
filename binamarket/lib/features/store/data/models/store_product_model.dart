@@ -9,6 +9,11 @@ class StoreProductModel {
   final double price;
   final int? stock;
   final String? imageUrl;
+  final String? specBadge;
+  final String? normBadge;
+  final String? updatedLabel;
+  final String? deliveryLabel;
+  final bool hasDelivery;
   final int? supplierId;
 
   const StoreProductModel({
@@ -20,6 +25,11 @@ class StoreProductModel {
     required this.price,
     this.stock,
     this.imageUrl,
+    this.specBadge,
+    this.normBadge,
+    this.updatedLabel,
+    this.deliveryLabel,
+    this.hasDelivery = true,
     this.supplierId,
   });
 
@@ -33,6 +43,11 @@ class StoreProductModel {
       price: (map[StoreProductCols.price] as num).toDouble(),
       stock: map[StoreProductCols.stock] as int?,
       imageUrl: map[StoreProductCols.imageUrl] as String?,
+      specBadge: map[StoreProductCols.specBadge] as String?,
+      normBadge: map[StoreProductCols.normBadge] as String?,
+      updatedLabel: map[StoreProductCols.updatedLabel] as String?,
+      deliveryLabel: map[StoreProductCols.deliveryLabel] as String?,
+      hasDelivery: (map[StoreProductCols.hasDelivery] as int? ?? 1) == 1,
       supplierId: map[StoreProductCols.supplierId] as int?,
     );
   }
@@ -47,6 +62,11 @@ class StoreProductModel {
       StoreProductCols.price: price,
       StoreProductCols.stock: stock,
       StoreProductCols.imageUrl: imageUrl,
+      StoreProductCols.specBadge: specBadge,
+      StoreProductCols.normBadge: normBadge,
+      StoreProductCols.updatedLabel: updatedLabel,
+      StoreProductCols.deliveryLabel: deliveryLabel,
+      StoreProductCols.hasDelivery: hasDelivery ? 1 : 0,
       StoreProductCols.supplierId: supplierId,
     };
   }
@@ -60,6 +80,11 @@ class StoreProductModel {
     double? price,
     int? stock,
     String? imageUrl,
+    String? specBadge,
+    String? normBadge,
+    String? updatedLabel,
+    String? deliveryLabel,
+    bool? hasDelivery,
     int? supplierId,
   }) {
     return StoreProductModel(
@@ -71,6 +96,11 @@ class StoreProductModel {
       price: price ?? this.price,
       stock: stock ?? this.stock,
       imageUrl: imageUrl ?? this.imageUrl,
+      specBadge: specBadge ?? this.specBadge,
+      normBadge: normBadge ?? this.normBadge,
+      updatedLabel: updatedLabel ?? this.updatedLabel,
+      deliveryLabel: deliveryLabel ?? this.deliveryLabel,
+      hasDelivery: hasDelivery ?? this.hasDelivery,
       supplierId: supplierId ?? this.supplierId,
     );
   }

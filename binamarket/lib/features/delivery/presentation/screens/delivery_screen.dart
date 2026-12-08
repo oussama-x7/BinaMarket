@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:binamarket/core/constants/algeria_wilayas.dart';
 import 'package:binamarket/core/theme/colors.dart';
-import 'package:binamarket/features/delivery/logic/livraisonLogic.dart';
+import 'package:binamarket/features/delivery/data/repositories/delivery_repository.dart';
+import 'package:binamarket/features/delivery/logic/delivery_cubit.dart';
+import 'package:binamarket/features/delivery/logic/delivery_state.dart';
+import 'package:binamarket/features/delivery/logic/delivery_helpers.dart';
+import 'package:binamarket/features/projects/data/repositories/projects_repository.dart';
+import 'package:binamarket/features/projects/logic/projects_cubit.dart';
 
-class Livraison extends StatefulWidget {
-  const Livraison({
+class DeliveryScreen extends StatefulWidget {
+  const DeliveryScreen({
     super.key,
     this.onViewProject,
     this.onBrowseMaterials,
@@ -18,34 +25,90 @@ class Livraison extends StatefulWidget {
   final VoidCallback? onCreateProject;
 
   @override
-  State<Livraison> createState() => _LivraisonState();
+  State<DeliveryScreen> createState() => _DeliveryScreenState();
 }
 
-class _LivraisonState extends State<Livraison> {
-  final LivraisonLogic _logic = LivraisonLogic();
+class _DeliveryScreenState extends State<DeliveryScreen> {
+  static final Map<int, String> _wilayaNameByCode = {
+    for (final w in algeriaWilayas) int.parse(w.code): w.name,
+  };
+
+  final TextEditingController _addressController = TextEditingController();
+  String _lastPaymentLabel = 'Cash on Delivery (By Hand)';
 
   @override
   void dispose() {
-    _logic.dispose();
+    _addressController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _logic,
-      builder: (context, _) => Scaffold(
-        backgroundColor: AppColors.surface,
-        body: SafeArea(
-          child: (!widget.hasActiveProject || _logic.isEmpty)
-              ? _buildEmptyCart()
-              : _buildCart(),
-        ),
-      ),
+    final selectedSummary =
+        context.select((ProjectsCubit c) => c.state.selectedSummary);
+    return BlocConsumer<OrdersCubit, OrdersState>(
+      listenWhen: (prev, curr) {
+        final placed = curr.lastPlacedOrderId != null &&
+            prev.lastPlacedOrderId != curr.lastPlacedOrderId;
+        final failed = curr.status == OrdersStatus.failure &&
+            curr.errorMessage != null &&
+            curr.errorMessage != prev.errorMessage;
+        return placed || failed;
+      },
+      listener: (context, state) async {
+        if (state.lastPlacedOrderId != null) {
+          final orderNumber = state.lastOrderNumber;
+          final placedOrder =
+              state.orderHistory.isNotEmpty ? state.orderHistory.first : null;
+          final isDirect =
+              (placedOrder?.deliveryMethod ?? state.deliveryMethod) == 'direct';
+          final location =
+              (placedOrder?.address != null && placedOrder!.address!.isNotEmpty)
+                  ? placedOrder.address!
+                  : (_wilayaNameByCode[state.selectedWilayaCode] ?? 'Algeria');
+          final total = (placedOrder?.total ?? state.orderTotal).round();
+          context.read<OrdersCubit>().clearLastPlacedOrderId();
+          await _showConfirmation(
+            orderNumber: orderNumber,
+            isDirect: isDirect,
+            location: location,
+            total: total,
+            paymentLabel: _lastPaymentLabel,
+          );
+        } else if (state.status == OrdersStatus.failure &&
+            state.errorMessage != null) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                behavior: SnackBarBehavior.floating,
+                backgroundColor: AppColors.mineral,
+                content: Text(state.errorMessage!),
+              ),
+            );
+        }
+      },
+      builder: (context, state) {
+        if (state.status == OrdersStatus.loading && state.items.isEmpty) {
+          return const Scaffold(
+            backgroundColor: AppColors.surface,
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return Scaffold(
+          backgroundColor: AppColors.surface,
+          body: SafeArea(
+            child: (!widget.hasActiveProject || state.isEmpty)
+                ? _buildEmptyCart()
+                : _buildCart(state, selectedSummary),
+          ),
+        );
+      },
     );
   }
 
-  Widget _buildCart() {
+  Widget _buildCart(OrdersState state, ProjectSummary? summary) {
+    final isLoading = state.status == OrdersStatus.loading;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
       child: Column(
@@ -53,21 +116,21 @@ class _LivraisonState extends State<Livraison> {
         children: [
           _buildProgressHeader(),
           const SizedBox(height: 16),
-          _buildSupplierCard(),
+          _buildSupplierCard(state),
           const SizedBox(height: 16),
-          _buildDeliveryCard(),
+          _buildDeliveryCard(state),
           const SizedBox(height: 16),
-          _buildProjectHubCard(),
+          _buildProjectHubCard(summary),
           const SizedBox(height: 12),
           _buildPaymentNote(),
           const SizedBox(height: 16),
-          _buildOrderSummary(),
+          _buildOrderSummary(state, summary),
           const SizedBox(height: 16),
           FilledButton.icon(
-            onPressed: _showPaymentMethodSheet,
+            onPressed: isLoading ? null : () => _showPaymentMethodSheet(state),
             icon: const Icon(Icons.arrow_forward, size: 20),
             label: Text(
-              'Confirm Order (${_formatAmount(_logic.orderTotal)} DA)',
+              'Confirm Order (${_formatAmount(state.orderTotal.round())} DA)',
             ),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.terracotta,
@@ -126,7 +189,11 @@ class _LivraisonState extends State<Livraison> {
     ),
   );
 
-  Widget _buildSupplierCard() {
+  Widget _buildSupplierCard(OrdersState state) {
+    final supplierName = state.items.isNotEmpty
+        ? state.items.first.supplierName
+        : 'BinaMarket Supplier';
+    final wName = _wilayaNameByCode[state.selectedWilayaCode] ?? 'Algeria';
     return _card(
       child: Column(
         children: [
@@ -139,12 +206,12 @@ class _LivraisonState extends State<Livraison> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Matériaux Mitidja & Fils',
+                      supplierName,
                       style: Theme.of(context).textTheme.titleMedium,
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      'Zemmouri Depot, Boumerdès',
+                      'Wilaya $wName',
                       style: Theme.of(context).textTheme.bodySmall
                           ?.copyWith(color: AppColors.muted),
                     ),
@@ -161,10 +228,10 @@ class _LivraisonState extends State<Livraison> {
             ],
           ),
           const SizedBox(height: 14),
-          ..._logic.items.map(
-            (item) => Padding(
+          ...state.items.map(
+            (line) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: _buildCartItem(item),
+              child: _buildCartItem(line),
             ),
           ),
         ],
@@ -172,7 +239,8 @@ class _LivraisonState extends State<Livraison> {
     );
   }
 
-  Widget _buildCartItem(CartItem item) {
+  Widget _buildCartItem(CartLineItem line) {
+    final cubit = context.read<OrdersCubit>();
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -190,12 +258,12 @@ class _LivraisonState extends State<Livraison> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      item.name,
+                      line.productName,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${_formatAmount(item.price)} DA / ${item.unit}',
+                      '${_formatAmount(line.item.unitPrice.round())} DA / ${line.unit}',
                       style: Theme.of(context).textTheme.labelMedium
                           ?.copyWith(color: AppColors.terracottaDeep),
                     ),
@@ -204,7 +272,7 @@ class _LivraisonState extends State<Livraison> {
               ),
               const SizedBox(width: 8),
               Text(
-                '${_formatAmount(item.total)} DA',
+                '${_formatAmount(line.lineTotal.round())} DA',
                 style: Theme.of(context).textTheme.titleMedium
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
@@ -215,29 +283,29 @@ class _LivraisonState extends State<Livraison> {
             children: [
               Expanded(
                 child: Text(
-                  item.quantityLabel,
+                  'Quantity',
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: AppColors.muted),
                 ),
               ),
               _quantityButton(
                 icon: Icons.remove,
-                label: 'Decrease ${item.name}',
-                onPressed: () => _logic.decreaseQuantity(item),
+                label: 'Decrease ${line.productName}',
+                onPressed: () => cubit.decrementItem(line),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Text(
-                  '${item.quantity} ${item.unit == 'bag' ? 'bags' : 'm³'}',
+                  '${line.item.quantity} ${line.unit}',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.labelLarge,
                 ),
               ),
               _quantityButton(
                 icon: Icons.add,
-                label: 'Increase ${item.name}',
+                label: 'Increase ${line.productName}',
                 primary: true,
-                onPressed: () => _logic.increaseQuantity(item),
+                onPressed: () => cubit.incrementItem(line),
               ),
             ],
           ),
@@ -275,7 +343,18 @@ class _LivraisonState extends State<Livraison> {
     );
   }
 
-  Widget _buildDeliveryCard() {
+  Widget _buildDeliveryCard(OrdersState state) {
+    final cubit = context.read<OrdersCubit>();
+    final wCode = state.selectedWilayaCode ?? 35;
+    final wCodeStr = wCode.toString().padLeft(2, '0');
+    final wName = _wilayaNameByCode[wCode] ?? 'Algeria';
+    String communeName = '';
+    for (final c in state.communes) {
+      if (c.id == state.selectedCommuneId) {
+        communeName = ', ${c.name}';
+        break;
+      }
+    }
     return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -291,7 +370,7 @@ class _LivraisonState extends State<Livraison> {
                 ),
               ),
               _pill(
-                'Boumerdès',
+                wName,
                 background: AppColors.surfaceLow,
                 foreground: AppColors.terracottaDeep,
               ),
@@ -323,11 +402,34 @@ class _LivraisonState extends State<Livraison> {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            'Wilaya 35 - Boumerdès, Zemmouri',
+                            'Wilaya $wCodeStr - $wName$communeName',
                             style: Theme.of(context).textTheme.titleSmall,
                           ),
-                          Text(
-                            'Site Lot B-14 (Individual Villa)',
+                          if (state.communes.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            DropdownButton<int>(
+                              isExpanded: true,
+                              value: state.selectedCommuneId,
+                              underline: const SizedBox.shrink(),
+                              items: state.communes
+                                  .map(
+                                    (c) => DropdownMenuItem<int>(
+                                      value: c.id,
+                                      child: Text(c.name),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: cubit.selectCommune,
+                            ),
+                          ],
+                          TextField(
+                            controller: _addressController,
+                            onChanged: cubit.setAddress,
+                            decoration: const InputDecoration(
+                              hintText: 'Delivery street / site address',
+                              border: InputBorder.none,
+                              isDense: true,
+                            ),
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: AppColors.muted),
                           ),
@@ -338,7 +440,9 @@ class _LivraisonState extends State<Livraison> {
                 ),
                 const SizedBox(height: 10),
                 _pill(
-                  '15t dump truck delivery available',
+                  state.wilayaDeliveryAvailable
+                      ? '15t dump truck delivery available'
+                      : 'Delivery unavailable in this wilaya',
                   background: AppColors.white,
                   icon: Icons.circle,
                   iconSize: 8,
@@ -348,23 +452,31 @@ class _LivraisonState extends State<Livraison> {
           ),
           const SizedBox(height: 10),
           RadioGroup<DeliveryMethod>(
-            groupValue: _logic.deliveryMethod,
+            groupValue: state.deliveryMethod == 'pickup'
+                ? DeliveryMethod.pickup
+                : DeliveryMethod.direct,
             onChanged: (value) {
-              if (value != null) _logic.selectDeliveryMethod(value);
+              if (value != null) {
+                cubit.selectDeliveryMethod(
+                  value == DeliveryMethod.pickup ? 'pickup' : 'direct',
+                );
+              }
             },
             child: Column(
               children: [
                 _deliveryOption(
+                  state: state,
                   method: DeliveryMethod.direct,
                   title: 'Direct site delivery',
                   detail: 'Estimated time: 24 to 48h',
-                  price: '${_formatAmount(LivraisonLogic.deliveryPrice)} DA',
+                  price: '${_formatAmount(state.wilayaDeliveryFee.round())} DA',
                 ),
                 const SizedBox(height: 8),
                 _deliveryOption(
+                  state: state,
                   method: DeliveryMethod.pickup,
                   title: 'Supplier pickup',
-                  detail: 'Zemmouri Depot • Ready in 4h',
+                  detail: '$wName Depot • Ready in 4h',
                   price: '0 DA',
                 ),
               ],
@@ -376,18 +488,25 @@ class _LivraisonState extends State<Livraison> {
   }
 
   Widget _deliveryOption({
+    required OrdersState state,
     required DeliveryMethod method,
     required String title,
     required String detail,
     required String price,
   }) {
-    final selected = _logic.deliveryMethod == method;
+    final selected =
+        (state.deliveryMethod == 'pickup'
+            ? DeliveryMethod.pickup
+            : DeliveryMethod.direct) ==
+        method;
     return Material(
       color: AppColors.surfaceLow,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => _logic.selectDeliveryMethod(method),
+        onTap: () => context.read<OrdersCubit>().selectDeliveryMethod(
+              method == DeliveryMethod.pickup ? 'pickup' : 'direct',
+            ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
           child: Row(
@@ -425,7 +544,8 @@ class _LivraisonState extends State<Livraison> {
     );
   }
 
-  Widget _buildProjectHubCard() {
+  Widget _buildProjectHubCard(ProjectSummary? summary) {
+    final phaseLabel = summary?.activePhaseName ?? 'Active Phase';
     return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -467,7 +587,7 @@ class _LivraisonState extends State<Livraison> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Phase 2: Structural Work',
+                    phaseLabel,
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
@@ -518,7 +638,13 @@ class _LivraisonState extends State<Livraison> {
     );
   }
 
-  Widget _buildOrderSummary() {
+  Widget _buildOrderSummary(OrdersState state, ProjectSummary? summary) {
+    final totalBudget = summary?.project.totalBudget ?? 0.0;
+    final remaining = summary != null
+        ? (summary.remainingBudget - state.orderTotal)
+            .clamp(0.0, totalBudget)
+        : 0.0;
+    final ratio = totalBudget > 0 ? (remaining / totalBudget).clamp(0.0, 1.0) : 0.0;
     return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -529,13 +655,13 @@ class _LivraisonState extends State<Livraison> {
           ),
           const SizedBox(height: 12),
           _summaryRow(
-            'Materials subtotal (${_logic.itemCount} items)',
-            '${_formatAmount(_logic.materialsSubtotal)} DA',
+            'Materials subtotal (${state.itemCount} items)',
+            '${_formatAmount(state.materialsSubtotal.round())} DA',
           ),
           const SizedBox(height: 8),
           _summaryRow(
             'Logistics & truck fee',
-            '${_formatAmount(_logic.deliveryCost)} DA',
+            '${_formatAmount(state.deliveryCost.round())} DA',
           ),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 10),
@@ -551,7 +677,7 @@ class _LivraisonState extends State<Livraison> {
                 ),
               ),
               Text(
-                '${_formatAmount(_logic.orderTotal)} DA',
+                '${_formatAmount(state.orderTotal.round())} DA',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   color: AppColors.casbah,
                   fontWeight: FontWeight.w700,
@@ -578,7 +704,7 @@ class _LivraisonState extends State<Livraison> {
                       ),
                     ),
                     Text(
-                      '${_formatAmount(_logic.remainingBudget)} DA',
+                      '${_formatAmount(remaining.round())} DA',
                       style: Theme.of(context).textTheme.labelMedium
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
@@ -588,7 +714,7 @@ class _LivraisonState extends State<Livraison> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: LinearProgressIndicator(
-                    value: _logic.remainingBudgetRatio,
+                    value: ratio,
                     minHeight: 8,
                     backgroundColor: AppColors.surfaceContainer,
                     color: AppColors.ochre,
@@ -598,7 +724,7 @@ class _LivraisonState extends State<Livraison> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '${(_logic.remainingBudgetRatio * 100).round()}% of the Structural Work phase budget remains.',
+                    '${(ratio * 100).round()}% of project budget remains.',
                     style: Theme.of(context).textTheme.bodySmall
                         ?.copyWith(color: AppColors.muted),
                   ),
@@ -695,7 +821,7 @@ class _LivraisonState extends State<Livraison> {
     );
   }
 
-  Future<void> _showPaymentMethodSheet() async {
+  Future<void> _showPaymentMethodSheet(OrdersState state) async {
     String selectedMethod = 'edahabia'; // 'edahabia' | 'cib' | 'cash'
     final formKey = GlobalKey<FormState>();
     final ripController = TextEditingController();
@@ -703,7 +829,7 @@ class _LivraisonState extends State<Livraison> {
     final expiryController = TextEditingController();
     final cvvController = TextEditingController();
 
-    final String? chosenLabel = await showModalBottomSheet<String>(
+    final (String, String)? result = await showModalBottomSheet<(String, String)>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.white,
@@ -752,7 +878,7 @@ class _LivraisonState extends State<Livraison> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Total to pay: ${_formatAmount(_logic.orderTotal)} DA',
+                          'Total to pay: ${_formatAmount(state.orderTotal.round())} DA',
                           style: textTheme.bodyMedium?.copyWith(
                             color: AppColors.primary,
                             fontWeight: FontWeight.w600,
@@ -920,12 +1046,12 @@ class _LivraisonState extends State<Livraison> {
                               'cib' => 'CIB Bank Card / RIP',
                               _ => 'Cash on Delivery (By Hand)',
                             };
-                            Navigator.of(sheetContext).pop(label);
+                            Navigator.of(sheetContext).pop((label, selectedMethod));
                           },
                           icon: const Icon(Icons.check_circle_outline),
                           label: Text(
                             needsCard
-                                ? 'Pay & Confirm (${_formatAmount(_logic.orderTotal)} DA)'
+                                ? 'Pay & Confirm (${_formatAmount(state.orderTotal.round())} DA)'
                                 : 'Confirm Cash Order',
                           ),
                           style: FilledButton.styleFrom(
@@ -951,8 +1077,10 @@ class _LivraisonState extends State<Livraison> {
     expiryController.dispose();
     cvvController.dispose();
 
-    if (chosenLabel != null && mounted) {
-      await _showConfirmation(paymentLabel: chosenLabel);
+    if (result != null && mounted) {
+      final (label, methodKey) = result;
+      _lastPaymentLabel = label;
+      await context.read<OrdersCubit>().placeOrder(paymentMethod: methodKey);
     }
   }
 
@@ -1032,11 +1160,12 @@ class _LivraisonState extends State<Livraison> {
   }
 
   Future<void> _showConfirmation({
+    required String orderNumber,
+    required bool isDirect,
+    required String location,
+    required int total,
     String paymentLabel = 'Cash on Delivery (By Hand)',
   }) async {
-    _logic.confirmOrder();
-    if (!_logic.isOrderConfirmed) return;
-
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -1076,7 +1205,7 @@ class _LivraisonState extends State<Livraison> {
               ),
               const SizedBox(height: 10),
               _pill(
-                '${_logic.orderNumber} • Sent to Matériaux Mitidja',
+                '$orderNumber • Order Confirmed',
                 background: AppColors.surfaceLow,
                 foreground: AppColors.casbah,
                 icon: Icons.receipt_long,
@@ -1099,18 +1228,18 @@ class _LivraisonState extends State<Livraison> {
                   children: [
                     _summaryRow(
                       'Estimated delivery date',
-                      _logic.deliveryMethod == DeliveryMethod.direct
+                      isDirect
                           ? 'Tomorrow, 08:30 - 11:30'
                           : 'Pickup within 4h',
                     ),
                     const SizedBox(height: 10),
-                    _summaryRow('Location', 'Zemmouri Lot B-14'),
+                    _summaryRow('Location', location),
                     const SizedBox(height: 10),
                     _summaryRow('Payment method', paymentLabel),
                     const SizedBox(height: 10),
                     _summaryRow(
                       'Total due',
-                      '${_formatAmount(_logic.orderTotal)} DA',
+                      '${_formatAmount(total)} DA',
                     ),
                   ],
                 ),
