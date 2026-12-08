@@ -9,6 +9,8 @@ class OrderModel {
   final int? wilayaCode;
   final int? communeId;
   final String? address;
+  final String deliveryMethod;
+  final String? paymentMethod;
   final double deliveryFee;
   final double total;
   final String createdAt;
@@ -22,10 +24,14 @@ class OrderModel {
     this.wilayaCode,
     this.communeId,
     this.address,
+    this.deliveryMethod = 'direct',
+    this.paymentMethod,
     this.deliveryFee = 0.0,
     this.total = 0.0,
     required this.createdAt,
   });
+
+  String get formattedOrderNumber => id == null ? '#BM-NEW' : '#BM-$id';
 
   factory OrderModel.fromMap(Map<String, dynamic> map) {
     return OrderModel(
@@ -37,6 +43,8 @@ class OrderModel {
       wilayaCode: map[OrderCols.wilayaCode] as int?,
       communeId: map[OrderCols.communeId] as int?,
       address: map[OrderCols.address] as String?,
+      deliveryMethod: map[OrderCols.deliveryMethod] as String? ?? 'direct',
+      paymentMethod: map[OrderCols.paymentMethod] as String?,
       deliveryFee: (map[OrderCols.deliveryFee] as num? ?? 0).toDouble(),
       total: (map[OrderCols.total] as num? ?? 0).toDouble(),
       createdAt: map[OrderCols.createdAt] as String,
@@ -53,6 +61,8 @@ class OrderModel {
       OrderCols.wilayaCode: wilayaCode,
       OrderCols.communeId: communeId,
       OrderCols.address: address,
+      OrderCols.deliveryMethod: deliveryMethod,
+      OrderCols.paymentMethod: paymentMethod,
       OrderCols.deliveryFee: deliveryFee,
       OrderCols.total: total,
       OrderCols.createdAt: createdAt,
@@ -68,6 +78,8 @@ class OrderModel {
     int? wilayaCode,
     int? communeId,
     String? address,
+    String? deliveryMethod,
+    String? paymentMethod,
     double? deliveryFee,
     double? total,
     String? createdAt,
@@ -81,6 +93,8 @@ class OrderModel {
       wilayaCode: wilayaCode ?? this.wilayaCode,
       communeId: communeId ?? this.communeId,
       address: address ?? this.address,
+      deliveryMethod: deliveryMethod ?? this.deliveryMethod,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
       deliveryFee: deliveryFee ?? this.deliveryFee,
       total: total ?? this.total,
       createdAt: createdAt ?? this.createdAt,

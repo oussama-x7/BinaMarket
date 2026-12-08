@@ -85,21 +85,8 @@ class AppState extends ChangeNotifier {
   String address = 'Lot B-14, Zemmouri';
   File? profileImage;
 
-  // Cart & Notifications
-  int cartCount = 0;
+  // Notifications
   int unreadNotifications = 2;
-
-  // Market deep-link filter from Calculator / TrackProject
-  String? marketCategoryId;
-  String? marketSearchQuery;
-  int marketFilterVersion = 0;
-
-  void setMarketTarget({String? categoryId, String? searchQuery}) {
-    marketCategoryId = categoryId;
-    marketSearchQuery = searchQuery;
-    marketFilterVersion++;
-    notifyListeners();
-  }
 
   // Projects (starts empty until the user creates one)
   final List<AppProjectModel> projects = [];
@@ -274,11 +261,6 @@ class AppState extends ChangeNotifier {
     if (idx + 1 < phases.length) {
       phases[idx + 1].status = 'in_progress';
     }
-    notifyListeners();
-  }
-
-  void addToCart({int items = 1}) {
-    cartCount += items;
     notifyListeners();
   }
 

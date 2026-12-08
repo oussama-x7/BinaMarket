@@ -258,7 +258,7 @@ void main() {
       deliveryFee: 5000,
     );
     await expectLater(
-      deliveryRepo.placeOrder(draft1.id!, 35, 'Lot B-14'),
+      deliveryRepo.placeOrder(draft1.id!, 35, 'Lot B-14', 'direct', 'cash'),
       throwsA(isA<StateError>()),
     );
 
@@ -267,9 +267,11 @@ void main() {
       deliveryAvailable: true,
       deliveryFee: 5000,
     );
-    await deliveryRepo.placeOrder(draft1.id!, 35, 'Lot B-14');
+    await deliveryRepo.placeOrder(draft1.id!, 35, 'Lot B-14', 'direct', 'cash');
     final placed = await deliveryRepo.getById(draft1.id!);
     expect(placed?.status, 'placed');
+    expect(placed?.deliveryMethod, 'direct');
+    expect(placed?.paymentMethod, 'cash');
     expect(placed?.deliveryFee, 5000);
     expect(placed?.total, 20 * 1250 + 5000);
 
@@ -390,6 +392,151 @@ void main() {
       expect(rows.first[CalculatorEstimateCols.levelIndex], 1);
       expect(rows.first[CalculatorEstimateCols.lossPercent], 10);
       await v2Db.close();
+    } finally {
+      if (tempDir.existsSync()) {
+        tempDir.deleteSync(recursive: true);
+      }
+    }
+  });
+
+  test('migrates v2 to v3 preserving suppliers, products, orders and updating wilaya fees',
+      () async {
+    await DbHelper.instance.closeForTest();
+    final tempDir = Directory.systemTemp.createTempSync('binamarket_v3_mig');
+    final dbPath = p.join(tempDir.path, 'v3_mig.db');
+
+    try {
+      final v2Db = await openDatabase(
+        dbPath,
+        version: 2,
+        onCreate: (d, v) async {
+          await d.execute('''
+            CREATE TABLE ${DbTables.wilayas} (
+              ${WilayaCols.code} INTEGER PRIMARY KEY,
+              ${WilayaCols.name} TEXT NOT NULL,
+              ${WilayaCols.region} TEXT NOT NULL,
+              ${WilayaCols.lat} REAL NOT NULL,
+              ${WilayaCols.lng} REAL NOT NULL,
+              ${WilayaCols.deliveryAvailable} INTEGER NOT NULL DEFAULT 1,
+              ${WilayaCols.deliveryFee} REAL NOT NULL DEFAULT 0,
+              ${WilayaCols.remoteId} TEXT UNIQUE
+            )
+          ''');
+          await d.execute('''
+            CREATE TABLE ${DbTables.suppliers} (
+              ${SupplierCols.id} INTEGER PRIMARY KEY AUTOINCREMENT,
+              ${SupplierCols.remoteId} TEXT UNIQUE,
+              ${SupplierCols.name} TEXT NOT NULL,
+              ${SupplierCols.wilayaCode} INTEGER,
+              ${SupplierCols.phone} TEXT,
+              ${SupplierCols.rating} REAL,
+              ${SupplierCols.createdAt} TEXT NOT NULL
+            )
+          ''');
+          await d.execute('''
+            CREATE TABLE ${DbTables.storeProducts} (
+              ${StoreProductCols.id} INTEGER PRIMARY KEY AUTOINCREMENT,
+              ${StoreProductCols.remoteId} TEXT UNIQUE,
+              ${StoreProductCols.name} TEXT NOT NULL,
+              ${StoreProductCols.category} TEXT,
+              ${StoreProductCols.unit} TEXT,
+              ${StoreProductCols.price} REAL NOT NULL,
+              ${StoreProductCols.stock} INTEGER,
+              ${StoreProductCols.imageUrl} TEXT,
+              ${StoreProductCols.supplierId} INTEGER
+            )
+          ''');
+          await d.execute('''
+            CREATE TABLE ${DbTables.orders} (
+              ${OrderCols.id} INTEGER PRIMARY KEY AUTOINCREMENT,
+              ${OrderCols.remoteId} TEXT,
+              ${OrderCols.synced} INTEGER NOT NULL DEFAULT 0,
+              ${OrderCols.projectId} INTEGER NOT NULL,
+              ${OrderCols.status} TEXT NOT NULL DEFAULT 'draft',
+              ${OrderCols.wilayaCode} INTEGER,
+              ${OrderCols.communeId} INTEGER,
+              ${OrderCols.address} TEXT,
+              ${OrderCols.deliveryFee} REAL NOT NULL DEFAULT 0,
+              ${OrderCols.total} REAL NOT NULL DEFAULT 0,
+              ${OrderCols.createdAt} TEXT NOT NULL
+            )
+          ''');
+
+          await d.insert(DbTables.wilayas, {
+            WilayaCols.code: 16,
+            WilayaCols.name: 'Alger',
+            WilayaCols.region: 'Center',
+            WilayaCols.lat: 36.75,
+            WilayaCols.lng: 3.05,
+            WilayaCols.deliveryFee: 0.0,
+          });
+          await d.insert(DbTables.suppliers, {
+            SupplierCols.name: 'V2 Supplier',
+            SupplierCols.wilayaCode: 16,
+            SupplierCols.createdAt: '2026-01-01T00:00:00Z',
+          });
+          await d.insert(DbTables.storeProducts, {
+            StoreProductCols.name: 'V2 Cement',
+            StoreProductCols.price: 1200.0,
+            StoreProductCols.supplierId: 1,
+          });
+          await d.insert(DbTables.orders, {
+            OrderCols.projectId: 1,
+            OrderCols.status: 'draft',
+            OrderCols.createdAt: '2026-01-01T00:00:00Z',
+          });
+        },
+      );
+      await v2Db.close();
+
+      final v3Db = await openDatabase(
+        dbPath,
+        version: 3,
+        onUpgrade: (d, oldVersion, newVersion) async {
+          if (oldVersion < 3) {
+            await d.execute(
+              'ALTER TABLE ${DbTables.suppliers} ADD COLUMN ${SupplierCols.isVerified} INTEGER NOT NULL DEFAULT 0',
+            );
+            await d.execute(
+              'ALTER TABLE ${DbTables.storeProducts} ADD COLUMN ${StoreProductCols.specBadge} TEXT',
+            );
+            await d.execute(
+              'ALTER TABLE ${DbTables.storeProducts} ADD COLUMN ${StoreProductCols.normBadge} TEXT',
+            );
+            await d.execute(
+              'ALTER TABLE ${DbTables.storeProducts} ADD COLUMN ${StoreProductCols.updatedLabel} TEXT',
+            );
+            await d.execute(
+              'ALTER TABLE ${DbTables.storeProducts} ADD COLUMN ${StoreProductCols.deliveryLabel} TEXT',
+            );
+            await d.execute(
+              'ALTER TABLE ${DbTables.storeProducts} ADD COLUMN ${StoreProductCols.hasDelivery} INTEGER NOT NULL DEFAULT 1',
+            );
+            await d.execute(
+              'ALTER TABLE ${DbTables.orders} '
+              "ADD COLUMN ${OrderCols.deliveryMethod} TEXT NOT NULL DEFAULT 'direct' CHECK(${OrderCols.deliveryMethod} IN ('direct', 'pickup'))",
+            );
+            await d.execute(
+              'ALTER TABLE ${DbTables.orders} '
+              "ADD COLUMN ${OrderCols.paymentMethod} TEXT CHECK(${OrderCols.paymentMethod} IS NULL OR ${OrderCols.paymentMethod} IN ('edahabia', 'cib', 'cash'))",
+            );
+            await d.execute(
+              'UPDATE ${DbTables.wilayas} SET ${WilayaCols.deliveryFee} = 24000 WHERE ${WilayaCols.deliveryFee} = 0',
+            );
+          }
+        },
+      );
+
+      final wilayas = await v3Db.query(DbTables.wilayas);
+      expect(wilayas.first[WilayaCols.deliveryFee], 24000.0);
+      final suppliers = await v3Db.query(DbTables.suppliers);
+      expect(suppliers.first[SupplierCols.isVerified], 0);
+      final products = await v3Db.query(DbTables.storeProducts);
+      expect(products.first[StoreProductCols.hasDelivery], 1);
+      final orders = await v3Db.query(DbTables.orders);
+      expect(orders.first[OrderCols.deliveryMethod], 'direct');
+      expect(orders.first[OrderCols.paymentMethod], isNull);
+      await v3Db.close();
     } finally {
       if (tempDir.existsSync()) {
         tempDir.deleteSync(recursive: true);

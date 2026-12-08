@@ -14,7 +14,10 @@ import 'package:binamarket/core/widgets/bottomNavBar.dart';
 import 'package:binamarket/features/auth/presentation/screens/loginScreen.dart';
 import 'package:binamarket/features/calculator/data/repositories/calculator_repository.dart';
 import 'package:binamarket/features/calculator/presentation/screens/calculator.dart';
-import 'package:binamarket/features/delivery/presentation/screens/livraison.dart';
+import 'package:binamarket/features/delivery/data/repositories/delivery_repository.dart';
+import 'package:binamarket/features/delivery/logic/delivery_cubit.dart';
+import 'package:binamarket/features/delivery/logic/delivery_state.dart';
+import 'package:binamarket/features/delivery/presentation/screens/delivery_screen.dart';
 import 'package:binamarket/features/notifications/presentation/screens/notification.dart';
 import 'package:binamarket/features/premium/presentation/screens/premiumScreen.dart';
 import 'package:binamarket/features/profile/data/repositories/profile_repository.dart';
@@ -23,6 +26,8 @@ import 'package:binamarket/features/projects/data/repositories/projects_reposito
 import 'package:binamarket/features/projects/logic/projects_cubit.dart';
 import 'package:binamarket/features/projects/presentation/screens/createProject.dart';
 import 'package:binamarket/features/projects/presentation/screens/trackProject.dart';
+import 'package:binamarket/features/store/data/repositories/store_repository.dart';
+import 'package:binamarket/features/store/logic/store_cubit.dart';
 import 'package:binamarket/features/store/presentation/screens/storeScreen.dart';
 import 'package:binamarket/features/welcome/presentation/screens/welcomeScreen.dart';
 
@@ -113,6 +118,14 @@ class _BinaMarketAppState extends State<BinaMarketApp> {
         RepositoryProvider<CalculatorRepository>(
           create: (_) => CalculatorRepository(),
         ),
+        RepositoryProvider<StoreRepository>(
+          create: (_) => StoreRepository(),
+        ),
+        RepositoryProvider<DeliveryRepository>(
+          create: (ctx) => DeliveryRepository(
+            locationsRepository: ctx.read<LocationsRepository>(),
+          ),
+        ),
       ],
       child: MultiBlocProvider(
         providers: [
@@ -121,6 +134,11 @@ class _BinaMarketAppState extends State<BinaMarketApp> {
               projectsRepository: ctx.read<ProjectsRepository>(),
               profileRepository: ctx.read<ProfileRepository>(),
             )..init(),
+          ),
+          BlocProvider<MarketplaceCubit>(
+            create: (ctx) => MarketplaceCubit(
+              storeRepository: ctx.read<StoreRepository>(),
+            )..loadCatalogue(),
           ),
         ],
         child: MaterialApp(
@@ -196,10 +214,10 @@ class _MainAppShellState extends State<MainAppShell> {
       MaterialPageRoute<void>(
         builder: (ctx) => CalculatorScreen(
           onBrowseOffers: (categoryId, searchQuery) {
-            widget.appState.setMarketTarget(
-              categoryId: categoryId,
-              searchQuery: searchQuery,
-            );
+            context.read<MarketplaceCubit>().applyExternalFilter(
+                  categoryId: categoryId,
+                  searchQuery: searchQuery,
+                );
             Navigator.of(ctx).pop();
             _selectTab(1);
           },
@@ -208,31 +226,35 @@ class _MainAppShellState extends State<MainAppShell> {
     );
   }
 
-  void _openDelivery() {
-    final hasProjects = context.read<ProjectsCubit>().state.hasProjects;
-    Navigator.of(context).push<void>(
+  void _openDelivery(BuildContext shellContext) {
+    final hasProjects = shellContext.read<ProjectsCubit>().state.hasProjects;
+    final ordersCubit = shellContext.read<OrdersCubit>();
+    Navigator.of(shellContext).push<void>(
       MaterialPageRoute<void>(
-        builder: (ctx) => Scaffold(
-          appBar: AppBar(
-            title: const Text('Cart & Delivery'),
-            backgroundColor: AppColors.surface,
-            foregroundColor: AppColors.onSurface,
-            elevation: 0,
-          ),
-          body: Livraison(
-            hasActiveProject: hasProjects,
-            onCreateProject: () {
-              Navigator.of(ctx).pop();
-              _openCreateProject();
-            },
-            onBrowseMaterials: () {
-              Navigator.of(ctx).pop();
-              _selectTab(1);
-            },
-            onViewProject: () {
-              Navigator.of(ctx).pop();
-              _selectTab(0);
-            },
+        builder: (ctx) => BlocProvider<OrdersCubit>.value(
+          value: ordersCubit,
+          child: Scaffold(
+            appBar: AppBar(
+              title: const Text('Cart & Delivery'),
+              backgroundColor: AppColors.surface,
+              foregroundColor: AppColors.onSurface,
+              elevation: 0,
+            ),
+            body: DeliveryScreen(
+              hasActiveProject: hasProjects,
+              onCreateProject: () {
+                Navigator.of(ctx).pop();
+                _openCreateProject();
+              },
+              onBrowseMaterials: () {
+                Navigator.of(ctx).pop();
+                _selectTab(1);
+              },
+              onViewProject: () {
+                Navigator.of(ctx).pop();
+                _selectTab(0);
+              },
+            ),
           ),
         ),
       ),
@@ -242,102 +264,124 @@ class _MainAppShellState extends State<MainAppShell> {
   @override
   Widget build(BuildContext context) {
     final projectsState = context.watch<ProjectsCubit>().state;
-    return ListenableBuilder(
-      listenable: widget.appState,
-      builder: (context, _) {
-        final showHeader = _currentTab != 3; // Profile has its own header
-        final selectedSummary = projectsState.selectedSummary;
+    return BlocProvider<OrdersCubit>(
+      key: ValueKey(projectsState.selectedProjectId),
+      create: (ctx) => OrdersCubit(
+        deliveryRepository: ctx.read<DeliveryRepository>(),
+        locationsRepository: ctx.read<LocationsRepository>(),
+        projectId: projectsState.selectedProjectId,
+      )..loadCart(
+          defaultWilayaCode: projectsState.selectedProject?.wilayaCode,
+        ),
+      child: Builder(
+        builder: (shellContext) {
+          return ListenableBuilder(
+            listenable: widget.appState,
+            builder: (context, _) {
+              final showHeader = _currentTab != 3; // Profile has its own header
+              final selectedSummary = projectsState.selectedSummary;
 
-        return Scaffold(
-          backgroundColor: AppColors.surface,
-          appBar: showHeader
-              ? StitchAppHeader(
-                  projects: projectsState.projects,
-                  activeProject: projectsState.selectedProject,
-                  onSelectProject: (id) =>
-                      context.read<ProjectsCubit>().selectProject(id),
-                  onCreateProject: _openCreateProject,
-                  onNotificationsTap: _openNotifications,
-                  onProfileTap: () => _selectTab(3),
-                  unreadCount: widget.appState.unreadNotifications,
-                  profileImage: widget.appState.profileImage,
-                )
-              : null,
-          floatingActionButton: _currentTab == 1
-              ? FloatingActionButton.extended(
-                  onPressed: _openDelivery,
-                  backgroundColor: AppColors.casbah,
-                  foregroundColor: AppColors.white,
-                  icon: const Icon(Icons.local_shipping_outlined),
-                  label: const Text('Cart & Delivery'),
-                )
-              : null,
-          body: IndexedStack(
-            index: _currentTab,
-            children: [
-              TrackProjectScreen(
-                onCreateProject: _openCreateProject,
-                onOpenCalculator: _openCalculator,
-                onOpenMarket: () => _selectTab(1),
-              ),
-              MediaQuery.removePadding(
-                context: context,
-                removeTop: true,
-                child: StoreScreen(appState: widget.appState),
-              ),
-              MediaQuery.removePadding(
-                context: context,
-                removeTop: true,
-                child: PremiumScreen(
-                  onProjectTap: () => _selectTab(0),
-                  onMarketTap: () => _selectTab(1),
-                  onProfileTap: () => _selectTab(3),
-                  onNotificationsTap: _openNotifications,
+              return Scaffold(
+                backgroundColor: AppColors.surface,
+                appBar: showHeader
+                    ? StitchAppHeader(
+                        projects: projectsState.projects,
+                        activeProject: projectsState.selectedProject,
+                        onSelectProject: (id) =>
+                            shellContext.read<ProjectsCubit>().selectProject(id),
+                        onCreateProject: _openCreateProject,
+                        onNotificationsTap: _openNotifications,
+                        onProfileTap: () => _selectTab(3),
+                        unreadCount: widget.appState.unreadNotifications,
+                        profileImage: widget.appState.profileImage,
+                      )
+                    : null,
+                floatingActionButton: _currentTab == 1
+                    ? BlocSelector<OrdersCubit, OrdersState, int>(
+                        selector: (s) => s.itemCount,
+                        builder: (context, itemCount) =>
+                            FloatingActionButton.extended(
+                          onPressed: () => _openDelivery(shellContext),
+                          backgroundColor: AppColors.casbah,
+                          foregroundColor: AppColors.white,
+                          icon: const Icon(Icons.local_shipping_outlined),
+                          label: Text(
+                            itemCount > 0
+                                ? 'Cart & Delivery ($itemCount)'
+                                : 'Cart & Delivery',
+                          ),
+                        ),
+                      )
+                    : null,
+                body: IndexedStack(
+                  index: _currentTab,
+                  children: [
+                    TrackProjectScreen(
+                      onCreateProject: _openCreateProject,
+                      onOpenCalculator: _openCalculator,
+                      onOpenMarket: () => _selectTab(1),
+                    ),
+                    MediaQuery.removePadding(
+                      context: context,
+                      removeTop: true,
+                      child: const StoreScreen(),
+                    ),
+                    MediaQuery.removePadding(
+                      context: context,
+                      removeTop: true,
+                      child: PremiumScreen(
+                        onProjectTap: () => _selectTab(0),
+                        onMarketTap: () => _selectTab(1),
+                        onProfileTap: () => _selectTab(3),
+                        onNotificationsTap: _openNotifications,
+                      ),
+                    ),
+                    ProfileScreen(
+                      initialFullName: widget.appState.fullName,
+                      initialPhone: widget.appState.phone,
+                      initialEmail: widget.appState.email,
+                      initialWilaya: widget.appState.wilayaLabel,
+                      initialCommune: widget.appState.commune,
+                      activeProjectsCount: projectsState.projects.length,
+                      activeProjectSummary: selectedSummary == null
+                          ? 'No active project yet'
+                          : '${selectedSummary.project.name} (${selectedSummary.activePhaseName ?? 'Active'})',
+                      onMyProjects: () => _selectTab(0),
+                      onNewProject: _openCreateProject,
+                      onOrdersAndQuotes: () => _openDelivery(shellContext),
+                      onLogout: widget.onLogout,
+                      onProfileUpdated:
+                          ({
+                            required String fullName,
+                            required String phone,
+                            required String email,
+                            required String address,
+                            required String wilayaLabel,
+                            required String commune,
+                            dynamic profileImage,
+                          }) {
+                            widget.appState.updateProfile(
+                              newFullName: fullName,
+                              newPhone: phone,
+                              newEmail: email,
+                              newAddress: address,
+                              newWilayaLabel: wilayaLabel,
+                              newCommune: commune,
+                              newProfileImage: profileImage,
+                            );
+                          },
+                    ),
+                  ],
                 ),
-              ),
-              ProfileScreen(
-                initialFullName: widget.appState.fullName,
-                initialPhone: widget.appState.phone,
-                initialEmail: widget.appState.email,
-                initialWilaya: widget.appState.wilayaLabel,
-                initialCommune: widget.appState.commune,
-                activeProjectsCount: projectsState.projects.length,
-                activeProjectSummary: selectedSummary == null
-                    ? 'No active project yet'
-                    : '${selectedSummary.project.name} (${selectedSummary.activePhaseName ?? 'Active'})',
-                onMyProjects: () => _selectTab(0),
-                onNewProject: _openCreateProject,
-                onOrdersAndQuotes: _openDelivery,
-                onLogout: widget.onLogout,
-                onProfileUpdated:
-                    ({
-                      required String fullName,
-                      required String phone,
-                      required String email,
-                      required String address,
-                      required String wilayaLabel,
-                      required String commune,
-                      dynamic profileImage,
-                    }) {
-                      widget.appState.updateProfile(
-                        newFullName: fullName,
-                        newPhone: phone,
-                        newEmail: email,
-                        newAddress: address,
-                        newWilayaLabel: wilayaLabel,
-                        newCommune: commune,
-                        newProfileImage: profileImage,
-                      );
-                    },
-              ),
-            ],
-          ),
-          bottomNavigationBar: StitchBottomNavBar(
-            currentIndex: _currentTab,
-            onTap: _selectTab,
-          ),
-        );
-      },
+                bottomNavigationBar: StitchBottomNavBar(
+                  currentIndex: _currentTab,
+                  onTap: _selectTab,
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }

@@ -4,6 +4,24 @@ import 'package:binamarket/core/locations/locations_repository.dart';
 import 'package:binamarket/features/delivery/data/models/order_item_model.dart';
 import 'package:binamarket/features/delivery/data/models/order_model.dart';
 
+class CartLineItem {
+  final OrderItemModel item;
+  final String productName;
+  final String unit;
+  final String supplierName;
+  final int? stock;
+
+  const CartLineItem({
+    required this.item,
+    required this.productName,
+    required this.unit,
+    required this.supplierName,
+    this.stock,
+  });
+
+  double get lineTotal => item.quantity * item.unitPrice;
+}
+
 class DeliveryRepository {
   final DbHelper _dbHelper;
   final LocationsRepository _locationsRepository;
@@ -121,6 +139,47 @@ class DeliveryRepository {
     return rows.map(OrderItemModel.fromMap).toList();
   }
 
+  Future<List<CartLineItem>> getCartLinesByOrder(int orderId) async {
+    final db = await _dbHelper.database;
+    final rows = await db.rawQuery(
+      '''
+      SELECT oi.*,
+             sp.${StoreProductCols.name} AS product_name,
+             COALESCE(sp.${StoreProductCols.unit}, 'unit') AS product_unit,
+             sp.${StoreProductCols.stock} AS product_stock,
+             COALESCE(s.${SupplierCols.name}, 'Supplier') AS supplier_name
+      FROM ${DbTables.orderItems} oi
+      INNER JOIN ${DbTables.storeProducts} sp
+        ON sp.${StoreProductCols.id} = oi.${OrderItemCols.productId}
+      LEFT JOIN ${DbTables.suppliers} s
+        ON s.${SupplierCols.id} = sp.${StoreProductCols.supplierId}
+      WHERE oi.${OrderItemCols.orderId} = ?
+      ORDER BY oi.${OrderItemCols.id} ASC
+      ''',
+      [orderId],
+    );
+    return rows.map((row) {
+      return CartLineItem(
+        item: OrderItemModel.fromMap(row),
+        productName: row['product_name'] as String,
+        unit: row['product_unit'] as String,
+        supplierName: row['supplier_name'] as String,
+        stock: row['product_stock'] as int?,
+      );
+    }).toList();
+  }
+
+  Future<List<OrderModel>> getOrderHistory(int projectId) async {
+    final db = await _dbHelper.database;
+    final rows = await db.query(
+      DbTables.orders,
+      where: "${OrderCols.projectId} = ? AND ${OrderCols.status} != 'draft'",
+      whereArgs: [projectId],
+      orderBy: '${OrderCols.id} DESC',
+    );
+    return rows.map(OrderModel.fromMap).toList();
+  }
+
   Future<int> addOrUpdateItem(
     int orderId,
     int productId,
@@ -191,27 +250,32 @@ class DeliveryRepository {
   Future<int> placeOrder(
     int orderId,
     int wilayaCode,
-    String address, {
+    String address,
+    String deliveryMethod,
+    String? paymentMethod, {
     int? communeId,
   }) async {
     final db = await _dbHelper.database;
     return db.transaction((txn) async {
-      final wilayaRows = await txn.query(
-        DbTables.wilayas,
-        where: '${WilayaCols.code} = ?',
-        whereArgs: [wilayaCode],
-        limit: 1,
-      );
-      if (wilayaRows.isEmpty) {
-        throw StateError('Wilaya $wilayaCode not found');
+      double deliveryFee = 0.0;
+      if (deliveryMethod == 'direct') {
+        final wilayaRows = await txn.query(
+          DbTables.wilayas,
+          where: '${WilayaCols.code} = ?',
+          whereArgs: [wilayaCode],
+          limit: 1,
+        );
+        if (wilayaRows.isEmpty) {
+          throw StateError('Wilaya $wilayaCode not found');
+        }
+        final available =
+            (wilayaRows.first[WilayaCols.deliveryAvailable] as int) == 1;
+        if (!available) {
+          throw StateError('Delivery is not available for wilaya $wilayaCode');
+        }
+        deliveryFee =
+            (wilayaRows.first[WilayaCols.deliveryFee] as num).toDouble();
       }
-      final available =
-          (wilayaRows.first[WilayaCols.deliveryAvailable] as int) == 1;
-      if (!available) {
-        throw StateError('Delivery is not available for wilaya $wilayaCode');
-      }
-      final deliveryFee =
-          (wilayaRows.first[WilayaCols.deliveryFee] as num).toDouble();
 
       final sumRows = await txn.rawQuery(
         'SELECT COALESCE(SUM(${OrderItemCols.quantity} * ${OrderItemCols.unitPrice}), 0) AS items_subtotal '
@@ -230,6 +294,8 @@ class DeliveryRepository {
           OrderCols.wilayaCode: wilayaCode,
           OrderCols.communeId: communeId,
           OrderCols.address: address,
+          OrderCols.deliveryMethod: deliveryMethod,
+          OrderCols.paymentMethod: paymentMethod,
           OrderCols.deliveryFee: deliveryFee,
           OrderCols.total: total,
         },

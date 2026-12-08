@@ -10,6 +10,7 @@ import 'package:binamarket/features/calculator/logic/material_calculator.dart';
 import 'package:binamarket/features/profile/data/repositories/profile_repository.dart';
 import 'package:binamarket/features/projects/data/repositories/projects_repository.dart';
 import 'package:binamarket/features/projects/logic/projects_cubit.dart';
+import 'package:binamarket/features/store/data/repositories/store_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -157,5 +158,41 @@ void main() {
     expect(calcCubit.state.errorMessage, isNotNull);
 
     await calcCubit.close();
+  });
+
+  test('saving estimate matches product_id via materialToProductName when catalogue is seeded',
+      () async {
+    final storeRepo = StoreRepository();
+    await storeRepo.seedCatalogueIfEmpty();
+
+    final projectsCubit = ProjectsCubit(
+      projectsRepository: projectsRepo,
+      profileRepository: profileRepo,
+    );
+    await projectsCubit.init();
+    await projectsCubit.createProject(
+      name: 'Match Test',
+      buildingTypeLabel: 'House',
+      wilayaCode: 16,
+      areaM2: 180,
+      totalBudget: 5000000,
+    );
+    final projectId = projectsCubit.state.selectedProjectId!;
+
+    final calcCubit = CalculatorCubit(
+      calculatorRepository: calculatorRepo,
+      projectId: projectId,
+    );
+    await calcCubit.saveEstimate(projectId: projectId, buildingType: 'house');
+    final estimateId = calcCubit.state.savedEstimates.first.id!;
+    final items = await calculatorRepo.getItemsByEstimate(estimateId);
+
+    final gravel = items.firstWhere((i) => i.materialName.contains('Gravel'));
+    expect(gravel.productId, isNull);
+    final cement = items.firstWhere((i) => i.materialName.contains('Cement'));
+    expect(cement.productId, isNotNull);
+
+    await calcCubit.close();
+    await projectsCubit.close();
   });
 }
