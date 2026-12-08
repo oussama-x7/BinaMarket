@@ -55,4 +55,43 @@ class ProfileRepository {
       whereArgs: [id],
     );
   }
+
+  /// Idempotently returns the existing local user row (by email or first row),
+  /// or creates the default cached profile row if the table is empty.
+  Future<UserModel> getOrCreateDefaultUser({
+    String name = 'Oussama Bouziane',
+    String email = 'oussama.bouziane@ensia.edu.dz',
+    String phone = '0553680175',
+    int wilayaCode = 35,
+  }) async {
+    final db = await _dbHelper.database;
+    return db.transaction((txn) async {
+      final byEmail = await txn.query(
+        DbTables.users,
+        where: '${UserCols.email} = ?',
+        whereArgs: [email],
+        limit: 1,
+      );
+      if (byEmail.isNotEmpty) {
+        return UserModel.fromMap(byEmail.first);
+      }
+      final anyRow = await txn.query(
+        DbTables.users,
+        orderBy: '${UserCols.id} ASC',
+        limit: 1,
+      );
+      if (anyRow.isNotEmpty) {
+        return UserModel.fromMap(anyRow.first);
+      }
+      final user = UserModel(
+        name: name,
+        email: email,
+        phone: phone,
+        wilayaCode: wilayaCode,
+        createdAt: DateTime.now().toIso8601String(),
+      );
+      final id = await txn.insert(DbTables.users, user.toMap());
+      return user.copyWith(id: id);
+    });
+  }
 }

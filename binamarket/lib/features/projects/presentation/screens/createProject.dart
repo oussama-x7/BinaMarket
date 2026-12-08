@@ -1,19 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:binamarket/core/constants/algeria_wilayas.dart';
 import 'package:binamarket/core/theme/colors.dart';
 import 'package:binamarket/features/projects/logic/createProjectLogic.dart';
+import 'package:binamarket/features/projects/logic/projects_cubit.dart';
+import 'package:binamarket/features/projects/logic/projects_state.dart';
 
 class CreateProjectScreen extends StatefulWidget {
-  final void Function({
-    required String name,
-    required String type,
-    required String wilayaCode,
-    required String wilayaName,
-    required double areaSqm,
-    required int budgetDa,
-  })
-  onProjectCreated;
+  final VoidCallback onProjectCreated;
 
   const CreateProjectScreen({super.key, required this.onProjectCreated});
 
@@ -36,18 +31,16 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
     super.dispose();
   }
 
-  Future<void> _onSubmit() async {
+  void _onSubmit() {
     FocusScope.of(context).unfocus();
-    final ok = await _logic.estimateProject();
-    if (!ok || !mounted) return;
-    widget.onProjectCreated(
-      name: _logic.nameController.text.trim(),
-      type: _logic.buildingType,
-      wilayaCode: _logic.selectedWilaya.code,
-      wilayaName: _logic.selectedWilaya.name,
-      areaSqm: _logic.parsedArea,
-      budgetDa: _logic.parsedBudget,
-    );
+    if (!_logic.validate()) return;
+    context.read<ProjectsCubit>().createProject(
+          name: _logic.nameController.text.trim(),
+          buildingTypeLabel: _logic.buildingType,
+          wilayaCode: int.parse(_logic.selectedWilaya.code),
+          areaM2: _logic.parsedArea,
+          totalBudget: _logic.parsedBudget,
+        );
   }
 
   @override
@@ -57,9 +50,31 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
-        child: ListenableBuilder(
-          listenable: _logic,
-          builder: (context, _) {
+        child: BlocConsumer<ProjectsCubit, ProjectsState>(
+          listenWhen: (prev, curr) {
+            final created = curr.lastCreatedProjectId != null &&
+                prev.lastCreatedProjectId != curr.lastCreatedProjectId;
+            final failed = curr.status == ProjectsStatus.failure &&
+                curr.errorMessage != null &&
+                curr.errorMessage != prev.errorMessage;
+            return created || failed;
+          },
+          listener: (context, state) {
+            if (state.lastCreatedProjectId != null) {
+              context.read<ProjectsCubit>().clearLastCreatedProjectId();
+              widget.onProjectCreated();
+            } else if (state.status == ProjectsStatus.failure &&
+                state.errorMessage != null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(state.errorMessage!)),
+              );
+            }
+          },
+          builder: (context, projectsState) {
+            final isLoading = projectsState.status == ProjectsStatus.loading;
+            return ListenableBuilder(
+              listenable: _logic,
+              builder: (context, _) {
             return Column(
               children: [
                 // Top stack bar
@@ -354,13 +369,13 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                           SizedBox(
                             height: 48,
                             child: FilledButton(
-                              onPressed: _logic.isEstimating ? null : _onSubmit,
+                              onPressed: isLoading ? null : _onSubmit,
                               style: FilledButton.styleFrom(
                                 backgroundColor: AppColors.terracottaDeep,
                                 foregroundColor: AppColors.white,
                                 shape: const StadiumBorder(),
                               ),
-                              child: _logic.isEstimating
+                              child: isLoading
                                   ? const SizedBox(
                                       width: 20,
                                       height: 20,
@@ -478,6 +493,8 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                   ),
                 ),
               ],
+            );
+              },
             );
           },
         ),
