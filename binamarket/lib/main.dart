@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:io' show File, Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -9,6 +10,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:binamarket/core/localization/locale_cubit.dart';
 import 'package:binamarket/core/localization/locale_state.dart';
 import 'package:binamarket/core/locations/locations_repository.dart';
+import 'package:binamarket/core/services/api_client.dart';
 import 'package:binamarket/l10n/app_localizations.dart';
 import 'package:binamarket/core/theme/colors.dart';
 import 'package:binamarket/core/theme/theme.dart';
@@ -36,6 +38,7 @@ import 'package:binamarket/features/projects/presentation/screens/createProject.
 import 'package:binamarket/features/projects/presentation/screens/trackProject.dart';
 import 'package:binamarket/features/store/data/repositories/store_repository.dart';
 import 'package:binamarket/features/store/logic/store_cubit.dart';
+import 'package:binamarket/features/store/logic/store_state.dart';
 import 'package:binamarket/features/store/presentation/screens/storeScreen.dart';
 import 'package:binamarket/features/welcome/presentation/screens/welcomeScreen.dart';
 
@@ -109,6 +112,9 @@ class _BinaMarketAppState extends State<BinaMarketApp> {
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
+        RepositoryProvider<ApiClient>(
+          create: (_) => ApiClient(),
+        ),
         RepositoryProvider<LocationsRepository>(
           create: (_) => LocationsRepository(),
         ),
@@ -122,11 +128,14 @@ class _BinaMarketAppState extends State<BinaMarketApp> {
           create: (_) => CalculatorRepository(),
         ),
         RepositoryProvider<StoreRepository>(
-          create: (_) => StoreRepository(),
+          create: (ctx) => StoreRepository(
+            apiClient: ctx.read<ApiClient>(),
+          ),
         ),
         RepositoryProvider<DeliveryRepository>(
           create: (ctx) => DeliveryRepository(
             locationsRepository: ctx.read<LocationsRepository>(),
+            apiClient: ctx.read<ApiClient>(),
           ),
         ),
         RepositoryProvider<NotificationsRepository>(
@@ -154,9 +163,18 @@ class _BinaMarketAppState extends State<BinaMarketApp> {
             )..init(),
           ),
           BlocProvider<MarketplaceCubit>(
-            create: (ctx) => MarketplaceCubit(
-              storeRepository: ctx.read<StoreRepository>(),
-            )..loadCatalogue(),
+            create: (ctx) {
+              final deliveryRepo = ctx.read<DeliveryRepository>();
+              final cubit = MarketplaceCubit(
+                storeRepository: ctx.read<StoreRepository>(),
+              );
+              unawaited(
+                cubit.loadCatalogue().then(
+                      (_) => deliveryRepo.retryUnsyncedPlacedOrders(),
+                    ),
+              );
+              return cubit;
+            },
           ),
           BlocProvider<NotificationsCubit>(
             create: (ctx) => NotificationsCubit(
@@ -320,8 +338,15 @@ class _MainAppShellState extends State<MainAppShell> {
       )..loadCart(
           defaultWilayaCode: projectsState.selectedProject?.wilayaCode,
         ),
-      child: Builder(
-        builder: (shellContext) {
+      child: BlocListener<MarketplaceCubit, MarketplaceState>(
+        listenWhen: (prev, curr) => prev.syncVersion != curr.syncVersion,
+        listener: (shellContext, _) {
+          shellContext.read<OrdersCubit>().loadCart(
+                defaultWilayaCode: projectsState.selectedProject?.wilayaCode,
+              );
+        },
+        child: Builder(
+          builder: (shellContext) {
           final showHeader = _currentTab != 3; // Profile has its own header
           final selectedSummary = projectsState.selectedSummary;
 
@@ -399,6 +424,7 @@ class _MainAppShellState extends State<MainAppShell> {
           );
         },
       ),
-    );
+    ),
+  );
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -239,6 +241,8 @@ class OrdersCubit extends Cubit<OrdersState> {
         orderHistory: history,
         lastPlacedOrderId: draftId,
       ));
+
+      unawaited(_syncOrderAndRefresh(draftId, pid));
     } catch (e) {
       debugPrint('OrdersCubit.placeOrder failed: $e');
       if (isClosed) return;
@@ -251,6 +255,18 @@ class OrdersCubit extends Cubit<OrdersState> {
         errorCode: code,
         debugError: e.toString(),
       ));
+    }
+  }
+
+  Future<void> _syncOrderAndRefresh(int orderId, int pid) async {
+    final synced = await _deliveryRepository.syncOrderToBackend(orderId);
+    if (!synced || isClosed) return;
+    try {
+      final history = await _deliveryRepository.getOrderHistory(pid);
+      if (isClosed) return;
+      emit(state.copyWith(orderHistory: history));
+    } catch (e) {
+      debugPrint('OrdersCubit._syncOrderAndRefresh failed: $e');
     }
   }
 

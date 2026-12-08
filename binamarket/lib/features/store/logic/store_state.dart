@@ -21,6 +21,7 @@ class MarketplaceState extends Equatable {
   final double minPrice;
   final double maxPrice;
   final int externalFilterVersion;
+  final int syncVersion;
   final MarketplaceErrorCode errorCode;
   final String? debugError;
 
@@ -38,6 +39,7 @@ class MarketplaceState extends Equatable {
     this.minPrice = 0,
     this.maxPrice = 200000,
     this.externalFilterVersion = 0,
+    this.syncVersion = 0,
     this.errorCode = MarketplaceErrorCode.none,
     this.debugError,
   });
@@ -103,6 +105,7 @@ class MarketplaceState extends Equatable {
     double? minPrice,
     double? maxPrice,
     int? externalFilterVersion,
+    int? syncVersion,
     MarketplaceErrorCode? errorCode,
     String? debugError,
     bool clearError = false,
@@ -124,6 +127,7 @@ class MarketplaceState extends Equatable {
       maxPrice: maxPrice ?? this.maxPrice,
       externalFilterVersion:
           externalFilterVersion ?? this.externalFilterVersion,
+      syncVersion: syncVersion ?? this.syncVersion,
       errorCode: clearError ? MarketplaceErrorCode.none : (errorCode ?? this.errorCode),
       debugError: clearError ? null : (debugError ?? this.debugError),
     );
@@ -144,6 +148,7 @@ class MarketplaceState extends Equatable {
         minPrice,
         maxPrice,
         externalFilterVersion,
+        syncVersion,
         errorCode,
         debugError,
       ];

@@ -158,7 +158,6 @@ class _FakeProfileRepository extends ProfileRepository {
 }
 
 class _FakeProjectsRepository extends ProjectsRepository {
-  @override
   Future<List<ProjectSummary>> getSummariesByUser(int userId) async => [];
 }
 

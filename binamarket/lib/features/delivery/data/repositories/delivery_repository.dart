@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart' show debugPrint;
+
 import 'package:binamarket/core/database/db_constants.dart';
 import 'package:binamarket/core/database/db_helper.dart';
 import 'package:binamarket/core/locations/locations_repository.dart';
+import 'package:binamarket/core/services/api_client.dart';
 import 'package:binamarket/features/delivery/data/models/order_item_model.dart';
 import 'package:binamarket/features/delivery/data/models/order_model.dart';
 
@@ -25,13 +28,16 @@ class CartLineItem {
 class DeliveryRepository {
   final DbHelper _dbHelper;
   final LocationsRepository _locationsRepository;
+  final ApiClient _apiClient;
 
   DeliveryRepository({
     DbHelper? dbHelper,
     LocationsRepository? locationsRepository,
+    ApiClient? apiClient,
   })  : _dbHelper = dbHelper ?? DbHelper.instance,
         _locationsRepository =
-            locationsRepository ?? LocationsRepository(dbHelper: dbHelper);
+            locationsRepository ?? LocationsRepository(dbHelper: dbHelper),
+        _apiClient = apiClient ?? ApiClient();
 
   // --- Orders ---
 
@@ -303,5 +309,114 @@ class DeliveryRepository {
         whereArgs: [orderId],
       );
     });
+  }
+
+  /// Attempts to POST a placed order to `/orders` and mark it `synced = 1`.
+  ///
+  /// Never throws: on network failure or disabled API, leaves `synced = 0` so
+  /// it can be retried on the next app start.
+  Future<bool> syncOrderToBackend(int orderId) async {
+    if (!_apiClient.isEnabled) return false;
+    try {
+      final db = await _dbHelper.database;
+      final orderRows = await db.query(
+        DbTables.orders,
+        where: '${OrderCols.id} = ?',
+        whereArgs: [orderId],
+        limit: 1,
+      );
+      if (orderRows.isEmpty) return false;
+      final order = OrderModel.fromMap(orderRows.first);
+      if (order.status == 'draft') return false;
+
+      final projRows = await db.query(
+        DbTables.projects,
+        columns: [ProjectCols.name],
+        where: '${ProjectCols.id} = ?',
+        whereArgs: [order.projectId],
+        limit: 1,
+      );
+      final projectName = projRows.isNotEmpty
+          ? (projRows.first[ProjectCols.name] as String? ?? 'Project')
+          : 'Project';
+
+      final itemRows = await db.rawQuery(
+        'SELECT oi.${OrderItemCols.quantity}, oi.${OrderItemCols.unitPrice}, '
+        'p.${StoreProductCols.remoteId} AS product_remote_id, '
+        'oi.${OrderItemCols.productId} AS product_id '
+        'FROM ${DbTables.orderItems} oi '
+        'INNER JOIN ${DbTables.storeProducts} p ON p.${StoreProductCols.id} = oi.${OrderItemCols.productId} '
+        'WHERE oi.${OrderItemCols.orderId} = ?',
+        [orderId],
+      );
+      if (itemRows.isEmpty) return false;
+
+      final items = itemRows.map((r) {
+        final remoteId = r['product_remote_id'] as String?;
+        final fallbackId = 'local-prod-${r['product_id']}';
+        return {
+          'product_remote_id':
+              (remoteId != null && remoteId.isNotEmpty) ? remoteId : fallbackId,
+          'quantity': r[OrderItemCols.quantity] as int,
+          'unit_price': (r[OrderItemCols.unitPrice] as num).toDouble(),
+        };
+      }).toList();
+
+      final payload = <String, dynamic>{
+        'client_ref': 'local-$orderId',
+        'project_name': projectName,
+        'wilaya_code': order.wilayaCode ?? 35,
+        'delivery_method': order.deliveryMethod,
+        'delivery_fee': order.deliveryFee,
+        'payment_method': order.paymentMethod,
+        'address': order.address,
+        'total': order.total,
+        'items': items,
+      };
+
+      final res = await _apiClient.postJson('/orders', payload);
+      final remoteId = res['remote_id'] as String?;
+      if (remoteId != null && remoteId.isNotEmpty) {
+        await db.update(
+          DbTables.orders,
+          {
+            OrderCols.remoteId: remoteId,
+            OrderCols.synced: 1,
+          },
+          where: '${OrderCols.id} = ?',
+          whereArgs: [orderId],
+        );
+        return true;
+      }
+      return false;
+    } catch (e) {
+      debugPrint('DeliveryRepository.syncOrderToBackend($orderId) failed: $e');
+      return false;
+    }
+  }
+
+  /// Retries syncing all placed orders that still have `synced = 0`.
+  Future<int> retryUnsyncedPlacedOrders() async {
+    if (!_apiClient.isEnabled) return 0;
+    try {
+      final db = await _dbHelper.database;
+      final rows = await db.query(
+        DbTables.orders,
+        columns: [OrderCols.id],
+        where: "${OrderCols.status} != 'draft' AND ${OrderCols.synced} = 0",
+        orderBy: '${OrderCols.id} ASC',
+      );
+      var syncedCount = 0;
+      for (final row in rows) {
+        final id = row[OrderCols.id] as int?;
+        if (id != null && await syncOrderToBackend(id)) {
+          syncedCount++;
+        }
+      }
+      return syncedCount;
+    } catch (e) {
+      debugPrint('DeliveryRepository.retryUnsyncedPlacedOrders failed: $e');
+      return 0;
+    }
   }
 }

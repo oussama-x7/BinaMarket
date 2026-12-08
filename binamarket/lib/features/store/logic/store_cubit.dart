@@ -28,6 +28,25 @@ class MarketplaceCubit extends Cubit<MarketplaceState> {
         allProducts: products,
         suppliersById: suppliersById,
       ));
+
+      final syncResult = await _storeRepository.syncCatalogueFromBackend();
+      if (isClosed) return;
+      if (syncResult.updated) {
+        final refreshedProducts = await _storeRepository.getAll();
+        if (isClosed) return;
+        final refreshedSuppliers = await _storeRepository.getSuppliers();
+        if (isClosed) return;
+        final refreshedSuppliersById = <int, SupplierModel>{
+          for (final s in refreshedSuppliers)
+            if (s.id != null) s.id!: s,
+        };
+        emit(state.copyWith(
+          status: MarketplaceStatus.success,
+          allProducts: refreshedProducts,
+          suppliersById: refreshedSuppliersById,
+          syncVersion: state.syncVersion + 1,
+        ));
+      }
     } catch (e) {
       debugPrint('MarketplaceCubit.loadCatalogue failed: $e');
       if (isClosed) return;
