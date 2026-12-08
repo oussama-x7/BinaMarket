@@ -12,6 +12,7 @@ import 'package:binamarket/core/theme/theme.dart';
 import 'package:binamarket/core/widgets/appHeader.dart';
 import 'package:binamarket/core/widgets/bottomNavBar.dart';
 import 'package:binamarket/features/auth/presentation/screens/loginScreen.dart';
+import 'package:binamarket/features/calculator/data/repositories/calculator_repository.dart';
 import 'package:binamarket/features/calculator/presentation/screens/calculator.dart';
 import 'package:binamarket/features/delivery/presentation/screens/livraison.dart';
 import 'package:binamarket/features/notifications/presentation/screens/notification.dart';
@@ -108,6 +109,9 @@ class _BinaMarketAppState extends State<BinaMarketApp> {
         ),
         RepositoryProvider<ProjectsRepository>(
           create: (_) => ProjectsRepository(),
+        ),
+        RepositoryProvider<CalculatorRepository>(
+          create: (_) => CalculatorRepository(),
         ),
       ],
       child: MultiBlocProvider(

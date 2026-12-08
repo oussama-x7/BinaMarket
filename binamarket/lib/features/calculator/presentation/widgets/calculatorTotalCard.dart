@@ -5,7 +5,7 @@ import 'package:binamarket/core/theme/colors.dart';
 class CalculatorTotalCard extends StatelessWidget {
   final String totalRangeText;
   final bool isSaved;
-  final VoidCallback onSaveToProject;
+  final VoidCallback? onSaveToProject;
   final VoidCallback onViewAllOffers;
 
   const CalculatorTotalCard({

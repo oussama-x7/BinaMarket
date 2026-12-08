@@ -16,7 +16,7 @@ class DbHelper {
 
   static final DbHelper instance = DbHelper._();
   static const String _dbName = 'binamarket.db';
-  static const int _dbVersion = 1;
+  static const int _dbVersion = 2;
 
   Database? _database;
   Duration? lastSeedDuration;
@@ -254,6 +254,8 @@ class DbHelper {
         ${CalculatorEstimateCols.title} TEXT,
         ${CalculatorEstimateCols.buildingType} TEXT CHECK(${CalculatorEstimateCols.buildingType} IN ('house', 'school', 'other')),
         ${CalculatorEstimateCols.areaM2} REAL,
+        ${CalculatorEstimateCols.levelIndex} INTEGER NOT NULL DEFAULT 1,
+        ${CalculatorEstimateCols.lossPercent} INTEGER NOT NULL DEFAULT 10,
         ${CalculatorEstimateCols.createdAt} TEXT NOT NULL,
         FOREIGN KEY (${CalculatorEstimateCols.projectId}) REFERENCES ${DbTables.projects}(${ProjectCols.id}) ON DELETE CASCADE
       )
@@ -425,7 +427,15 @@ class DbHelper {
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    // Future schema migrations go here, e.g.:
-    // if (oldVersion < 2) { await db.execute('ALTER TABLE ...'); }
+    if (oldVersion < 2) {
+      await db.execute(
+        'ALTER TABLE ${DbTables.calculatorEstimates} '
+        'ADD COLUMN ${CalculatorEstimateCols.levelIndex} INTEGER NOT NULL DEFAULT 1',
+      );
+      await db.execute(
+        'ALTER TABLE ${DbTables.calculatorEstimates} '
+        'ADD COLUMN ${CalculatorEstimateCols.lossPercent} INTEGER NOT NULL DEFAULT 10',
+      );
+    }
   }
 }

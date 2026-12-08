@@ -137,6 +137,8 @@ erDiagram
         TEXT title
         TEXT building_type
         REAL area_m2
+        INTEGER level_index
+        INTEGER loss_percent
         TEXT created_at
     }
 

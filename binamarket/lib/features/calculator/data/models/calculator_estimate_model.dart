@@ -8,6 +8,8 @@ class CalculatorEstimateModel {
   final String? title;
   final String? buildingType;
   final double? areaM2;
+  final int levelIndex;
+  final int lossPercent;
   final String createdAt;
 
   const CalculatorEstimateModel({
@@ -18,6 +20,8 @@ class CalculatorEstimateModel {
     this.title,
     this.buildingType,
     this.areaM2,
+    this.levelIndex = 1,
+    this.lossPercent = 10,
     required this.createdAt,
   });
 
@@ -30,6 +34,8 @@ class CalculatorEstimateModel {
       title: map[CalculatorEstimateCols.title] as String?,
       buildingType: map[CalculatorEstimateCols.buildingType] as String?,
       areaM2: (map[CalculatorEstimateCols.areaM2] as num?)?.toDouble(),
+      levelIndex: map[CalculatorEstimateCols.levelIndex] as int? ?? 1,
+      lossPercent: map[CalculatorEstimateCols.lossPercent] as int? ?? 10,
       createdAt: map[CalculatorEstimateCols.createdAt] as String,
     );
   }
@@ -43,6 +49,8 @@ class CalculatorEstimateModel {
       CalculatorEstimateCols.title: title,
       CalculatorEstimateCols.buildingType: buildingType,
       CalculatorEstimateCols.areaM2: areaM2,
+      CalculatorEstimateCols.levelIndex: levelIndex,
+      CalculatorEstimateCols.lossPercent: lossPercent,
       CalculatorEstimateCols.createdAt: createdAt,
     };
   }
@@ -55,6 +63,8 @@ class CalculatorEstimateModel {
     String? title,
     String? buildingType,
     double? areaM2,
+    int? levelIndex,
+    int? lossPercent,
     String? createdAt,
   }) {
     return CalculatorEstimateModel(
@@ -65,6 +75,8 @@ class CalculatorEstimateModel {
       title: title ?? this.title,
       buildingType: buildingType ?? this.buildingType,
       areaM2: areaM2 ?? this.areaM2,
+      levelIndex: levelIndex ?? this.levelIndex,
+      lossPercent: lossPercent ?? this.lossPercent,
       createdAt: createdAt ?? this.createdAt,
     );
   }
