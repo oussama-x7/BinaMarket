@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:binamarket/core/constants/algeria_wilayas.dart';
@@ -326,5 +328,72 @@ void main() {
     expect(await calculatorRepo.getItemsByEstimate(estId), isEmpty);
     expect(await deliveryRepo.getItemsByOrder(draft1.id!), isEmpty);
     expect(await storeRepo.getById(prod1Id), isNotNull);
+  });
+
+  test('migrates calculator_estimates from v1 to v2 preserving rows with defaults',
+      () async {
+    await DbHelper.instance.closeForTest();
+    final tempDir = Directory.systemTemp.createTempSync('binamarket_mig_test');
+    final dbPath = p.join(tempDir.path, 'mig_test.db');
+
+    try {
+      // 1. Create a v1 database with calculator_estimates lacking level_index and loss_percent
+      final v1Db = await openDatabase(
+        dbPath,
+        version: 1,
+        onCreate: (d, v) async {
+          await d.execute('''
+            CREATE TABLE ${DbTables.calculatorEstimates} (
+              ${CalculatorEstimateCols.id} INTEGER PRIMARY KEY AUTOINCREMENT,
+              ${CalculatorEstimateCols.remoteId} TEXT,
+              ${CalculatorEstimateCols.synced} INTEGER NOT NULL DEFAULT 0,
+              ${CalculatorEstimateCols.projectId} INTEGER NOT NULL,
+              ${CalculatorEstimateCols.title} TEXT,
+              ${CalculatorEstimateCols.buildingType} TEXT,
+              ${CalculatorEstimateCols.areaM2} REAL,
+              ${CalculatorEstimateCols.createdAt} TEXT NOT NULL
+            )
+          ''');
+          await d.insert(DbTables.calculatorEstimates, {
+            CalculatorEstimateCols.projectId: 1,
+            CalculatorEstimateCols.title: 'V1 Estimate',
+            CalculatorEstimateCols.buildingType: 'house',
+            CalculatorEstimateCols.areaM2: 210.0,
+            CalculatorEstimateCols.createdAt: '2026-01-01T00:00:00Z',
+          });
+        },
+      );
+      await v1Db.close();
+
+      // 2. Re-open at v2 and run migration
+      final v2Db = await openDatabase(
+        dbPath,
+        version: 2,
+        onUpgrade: (d, oldVersion, newVersion) async {
+          if (oldVersion < 2) {
+            await d.execute(
+              'ALTER TABLE ${DbTables.calculatorEstimates} '
+              'ADD COLUMN ${CalculatorEstimateCols.levelIndex} INTEGER NOT NULL DEFAULT 1',
+            );
+            await d.execute(
+              'ALTER TABLE ${DbTables.calculatorEstimates} '
+              'ADD COLUMN ${CalculatorEstimateCols.lossPercent} INTEGER NOT NULL DEFAULT 10',
+            );
+          }
+        },
+      );
+
+      final rows = await v2Db.query(DbTables.calculatorEstimates);
+      expect(rows.length, 1);
+      expect(rows.first[CalculatorEstimateCols.title], 'V1 Estimate');
+      expect(rows.first[CalculatorEstimateCols.areaM2], 210.0);
+      expect(rows.first[CalculatorEstimateCols.levelIndex], 1);
+      expect(rows.first[CalculatorEstimateCols.lossPercent], 10);
+      await v2Db.close();
+    } finally {
+      if (tempDir.existsSync()) {
+        tempDir.deleteSync(recursive: true);
+      }
+    }
   });
 }

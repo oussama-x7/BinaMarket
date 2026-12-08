@@ -4,8 +4,69 @@ import 'package:binamarket/features/projects/data/models/project_expense_model.d
 import 'package:binamarket/features/projects/data/models/project_phase_model.dart';
 import 'package:binamarket/features/projects/data/models/projects_model.dart';
 
+class DefaultPhaseSpec {
+  final String name;
+  final int percent;
+  final String initialStatus;
+
+  const DefaultPhaseSpec({
+    required this.name,
+    required this.percent,
+    required this.initialStatus,
+  });
+}
+
+class ProjectSummary {
+  final ProjectModel project;
+  final double totalSpent;
+  final double remainingBudget;
+  final String? activePhaseName;
+
+  const ProjectSummary({
+    required this.project,
+    required this.totalSpent,
+    required this.remainingBudget,
+    this.activePhaseName,
+  });
+}
+
 class ProjectsRepository {
   final DbHelper _dbHelper;
+
+  /// Reused from AppState's default construction roadmap (6 stages = 100%).
+  /// Note: Phase names are currently English literals; localize via l10n keys later.
+  static const List<DefaultPhaseSpec> defaultPhases = [
+    DefaultPhaseSpec(
+      name: 'Studies & Permits',
+      percent: 6,
+      initialStatus: 'in_progress',
+    ),
+    DefaultPhaseSpec(
+      name: 'Foundations',
+      percent: 20,
+      initialStatus: 'not_started',
+    ),
+    DefaultPhaseSpec(
+      name: 'Structural Work',
+      percent: 35,
+      initialStatus: 'not_started',
+    ),
+    DefaultPhaseSpec(
+      name: 'Roofing & Waterproofing',
+      percent: 13,
+      initialStatus: 'not_started',
+    ),
+    DefaultPhaseSpec(
+      name: 'Second Fix',
+      percent: 15,
+      initialStatus: 'not_started',
+    ),
+    DefaultPhaseSpec(
+      name: 'Finishes & Exterior',
+      percent: 11,
+      initialStatus: 'not_started',
+    ),
+  ];
 
   ProjectsRepository({DbHelper? dbHelper})
       : _dbHelper = dbHelper ?? DbHelper.instance;
@@ -227,5 +288,119 @@ class ProjectsRepository {
       result[phaseId] = spent;
     }
     return result;
+  }
+
+  /// Creates a project and its 6 default phases in a single transaction.
+  /// Phase budgets sum exactly to [project.totalBudget] (last phase absorbs rounding).
+  Future<int> createProjectWithDefaultPhases(ProjectModel project) async {
+    final db = await _dbHelper.database;
+    return db.transaction((txn) async {
+      final projectId = await txn.insert(DbTables.projects, project.toMap());
+      final totalBudget = project.totalBudget ?? 0.0;
+      double allocatedSoFar = 0.0;
+
+      for (int i = 0; i < defaultPhases.length; i++) {
+        final spec = defaultPhases[i];
+        final isLast = i == defaultPhases.length - 1;
+        final double allocated = isLast
+            ? (totalBudget - allocatedSoFar)
+            : (totalBudget * spec.percent / 100).roundToDouble();
+        allocatedSoFar += allocated;
+
+        final phase = ProjectPhaseModel(
+          projectId: projectId,
+          name: spec.name,
+          orderIndex: i,
+          allocatedBudget: allocated,
+          status: spec.initialStatus,
+          progressPercent: 0,
+        );
+        await txn.insert(DbTables.projectPhases, phase.toMap());
+      }
+      return projectId;
+    });
+  }
+
+  /// Mirrors AppState.completeActivePhase: marks the current 'in_progress'
+  /// phase as 'done' (100%) and starts the next phase if one exists.
+  /// Does nothing (returns 0) when no phase is 'in_progress'.
+  Future<int> completeActivePhase(int projectId) async {
+    final db = await _dbHelper.database;
+    return db.transaction((txn) async {
+      final rows = await txn.query(
+        DbTables.projectPhases,
+        where: '${ProjectPhaseCols.projectId} = ?',
+        whereArgs: [projectId],
+        orderBy: '${ProjectPhaseCols.orderIndex} ASC',
+      );
+      final phases = rows.map(ProjectPhaseModel.fromMap).toList();
+      final idx = phases.indexWhere((p) => p.status == 'in_progress');
+      if (idx == -1) return 0;
+
+      int updated = 0;
+      updated += await txn.update(
+        DbTables.projectPhases,
+        {
+          ProjectPhaseCols.status: 'done',
+          ProjectPhaseCols.progressPercent: 100,
+        },
+        where: '${ProjectPhaseCols.id} = ?',
+        whereArgs: [phases[idx].id],
+      );
+
+      if (idx + 1 < phases.length) {
+        updated += await txn.update(
+          DbTables.projectPhases,
+          {ProjectPhaseCols.status: 'in_progress'},
+          where: '${ProjectPhaseCols.id} = ?',
+          whereArgs: [phases[idx + 1].id],
+        );
+      }
+      return updated;
+    });
+  }
+
+  /// Single aggregate query (LEFT JOIN + GROUP BY) returning summaries for all
+  /// projects owned by [userId] without N+1 queries.
+  Future<List<ProjectSummary>> getProjectSummaries(int userId) async {
+    final db = await _dbHelper.database;
+    final rows = await db.rawQuery(
+      '''
+      SELECT p.*,
+             COALESCE(SUM(e.${ProjectExpenseCols.amount}), 0) AS total_spent,
+             COALESCE(
+               (SELECT ph.${ProjectPhaseCols.name}
+                FROM ${DbTables.projectPhases} ph
+                WHERE ph.${ProjectPhaseCols.projectId} = p.${ProjectCols.id}
+                  AND ph.${ProjectPhaseCols.status} = 'in_progress'
+                ORDER BY ph.${ProjectPhaseCols.orderIndex} ASC
+                LIMIT 1),
+               (SELECT ph2.${ProjectPhaseCols.name}
+                FROM ${DbTables.projectPhases} ph2
+                WHERE ph2.${ProjectPhaseCols.projectId} = p.${ProjectCols.id}
+                ORDER BY ph2.${ProjectPhaseCols.orderIndex} DESC
+                LIMIT 1)
+             ) AS active_phase_name
+      FROM ${DbTables.projects} p
+      LEFT JOIN ${DbTables.projectExpenses} e
+        ON e.${ProjectExpenseCols.projectId} = p.${ProjectCols.id}
+      WHERE p.${ProjectCols.userId} = ?
+      GROUP BY p.${ProjectCols.id}
+      ORDER BY p.${ProjectCols.id} DESC
+      ''',
+      [userId],
+    );
+
+    return rows.map((row) {
+      final project = ProjectModel.fromMap(row);
+      final totalSpent = (row['total_spent'] as num? ?? 0).toDouble();
+      final totalBudget = project.totalBudget ?? 0.0;
+      return ProjectSummary(
+        project: project,
+        totalSpent: totalSpent,
+        remainingBudget: totalBudget - totalSpent,
+        activePhaseName: row['active_phase_name'] as String?,
+      );
+    }).toList();
   }
 }

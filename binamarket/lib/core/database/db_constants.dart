@@ -126,6 +126,8 @@ abstract final class CalculatorEstimateCols {
   static const title = 'title';
   static const buildingType = 'building_type';
   static const areaM2 = 'area_m2';
+  static const levelIndex = 'level_index';
+  static const lossPercent = 'loss_percent';
   static const createdAt = 'created_at';
 }
 

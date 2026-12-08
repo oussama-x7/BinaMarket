@@ -1,26 +1,33 @@
-import 'dart:io';
+import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:binamarket/features/calculator/presentation/screens/calculator.dart';
-import 'package:binamarket/features/projects/presentation/screens/createProject.dart';
+import 'package:binamarket/core/locations/locations_repository.dart';
 import 'package:binamarket/core/services/app_state.dart';
-import 'package:binamarket/features/delivery/presentation/screens/livraison.dart';
-import 'package:binamarket/features/auth/presentation/screens/loginScreen.dart';
-import 'package:binamarket/features/notifications/presentation/screens/notification.dart';
-import 'package:binamarket/features/premium/presentation/screens/premiumScreen.dart';
-import 'package:binamarket/features/profile/presentation/screens/ProfileScreen.dart';
-import 'package:binamarket/core/widgets/appHeader.dart';
-import 'package:binamarket/core/widgets/bottomNavBar.dart';
-import 'package:binamarket/features/store/presentation/screens/storeScreen.dart';
 import 'package:binamarket/core/theme/colors.dart';
 import 'package:binamarket/core/theme/theme.dart';
+import 'package:binamarket/core/widgets/appHeader.dart';
+import 'package:binamarket/core/widgets/bottomNavBar.dart';
+import 'package:binamarket/features/auth/presentation/screens/loginScreen.dart';
+import 'package:binamarket/features/calculator/data/repositories/calculator_repository.dart';
+import 'package:binamarket/features/calculator/presentation/screens/calculator.dart';
+import 'package:binamarket/features/delivery/presentation/screens/livraison.dart';
+import 'package:binamarket/features/notifications/presentation/screens/notification.dart';
+import 'package:binamarket/features/premium/presentation/screens/premiumScreen.dart';
+import 'package:binamarket/features/profile/data/repositories/profile_repository.dart';
+import 'package:binamarket/features/profile/presentation/screens/ProfileScreen.dart';
+import 'package:binamarket/features/projects/data/repositories/projects_repository.dart';
+import 'package:binamarket/features/projects/logic/projects_cubit.dart';
+import 'package:binamarket/features/projects/presentation/screens/createProject.dart';
 import 'package:binamarket/features/projects/presentation/screens/trackProject.dart';
+import 'package:binamarket/features/store/presentation/screens/storeScreen.dart';
 import 'package:binamarket/features/welcome/presentation/screens/welcomeScreen.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
@@ -50,28 +57,29 @@ class _BinaMarketAppState extends State<BinaMarketApp> {
       MaterialPageRoute<void>(
         builder: (_) => LoginScreen(
           startOnRegister: startOnRegister,
-          onAuthenticated: ({
-            required String name,
-            required String contact,
-            String? wilaya,
-            String? commune,
-          }) {
-            _appState.updateUserFromAuth(
-              name: name,
-              contact: contact,
-              wilaya: wilaya,
-              communeName: commune,
-            );
-            _navKey.currentState?.pushAndRemoveUntil<void>(
-              MaterialPageRoute<void>(
-                builder: (_) => MainAppShell(
-                  appState: _appState,
-                  onLogout: _logoutToWelcome,
-                ),
-              ),
-              (route) => false,
-            );
-          },
+          onAuthenticated:
+              ({
+                required String name,
+                required String contact,
+                String? wilaya,
+                String? commune,
+              }) {
+                _appState.updateUserFromAuth(
+                  name: name,
+                  contact: contact,
+                  wilaya: wilaya,
+                  communeName: commune,
+                );
+                _navKey.currentState?.pushAndRemoveUntil<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => MainAppShell(
+                      appState: _appState,
+                      onLogout: _logoutToWelcome,
+                    ),
+                  ),
+                  (route) => false,
+                );
+              },
         ),
       ),
     );
@@ -91,14 +99,40 @@ class _BinaMarketAppState extends State<BinaMarketApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: _navKey,
-      debugShowCheckedModeBanner: false,
-      title: 'BinaMarket',
-      theme: AppTheme.light(),
-      home: WelcomeScreen(
-        onGetStarted: () => _openAuth(startOnRegister: true),
-        onLogin: () => _openAuth(startOnRegister: false),
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider<LocationsRepository>(
+          create: (_) => LocationsRepository(),
+        ),
+        RepositoryProvider<ProfileRepository>(
+          create: (_) => ProfileRepository(),
+        ),
+        RepositoryProvider<ProjectsRepository>(
+          create: (_) => ProjectsRepository(),
+        ),
+        RepositoryProvider<CalculatorRepository>(
+          create: (_) => CalculatorRepository(),
+        ),
+      ],
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider<ProjectsCubit>(
+            create: (ctx) => ProjectsCubit(
+              projectsRepository: ctx.read<ProjectsRepository>(),
+              profileRepository: ctx.read<ProfileRepository>(),
+            )..init(),
+          ),
+        ],
+        child: MaterialApp(
+          navigatorKey: _navKey,
+          debugShowCheckedModeBanner: false,
+          title: 'BinaMarket',
+          theme: AppTheme.light(),
+          home: WelcomeScreen(
+            onGetStarted: () => _openAuth(startOnRegister: true),
+            onLogin: () => _openAuth(startOnRegister: false),
+          ),
+        ),
       ),
     );
   }
@@ -131,22 +165,7 @@ class _MainAppShellState extends State<MainAppShell> {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (ctx) => CreateProjectScreen(
-          onProjectCreated: ({
-            required String name,
-            required String type,
-            required String wilayaCode,
-            required String wilayaName,
-            required double areaSqm,
-            required int budgetDa,
-          }) {
-            widget.appState.addProject(
-              name: name,
-              type: type,
-              wilayaCode: wilayaCode,
-              wilayaName: wilayaName,
-              areaSqm: areaSqm,
-              budgetDa: budgetDa,
-            );
+          onProjectCreated: () {
             Navigator.of(ctx).pop();
             _selectTab(0);
           },
@@ -190,6 +209,7 @@ class _MainAppShellState extends State<MainAppShell> {
   }
 
   void _openDelivery() {
+    final hasProjects = context.read<ProjectsCubit>().state.hasProjects;
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (ctx) => Scaffold(
@@ -200,7 +220,7 @@ class _MainAppShellState extends State<MainAppShell> {
             elevation: 0,
           ),
           body: Livraison(
-            hasActiveProject: widget.appState.hasProjects,
+            hasActiveProject: hasProjects,
             onCreateProject: () {
               Navigator.of(ctx).pop();
               _openCreateProject();
@@ -221,18 +241,21 @@ class _MainAppShellState extends State<MainAppShell> {
 
   @override
   Widget build(BuildContext context) {
+    final projectsState = context.watch<ProjectsCubit>().state;
     return ListenableBuilder(
       listenable: widget.appState,
       builder: (context, _) {
         final showHeader = _currentTab != 3; // Profile has its own header
+        final selectedSummary = projectsState.selectedSummary;
 
         return Scaffold(
           backgroundColor: AppColors.surface,
           appBar: showHeader
               ? StitchAppHeader(
-                  projects: widget.appState.projects,
-                  activeProject: widget.appState.activeProject,
-                  onSelectProject: widget.appState.selectProject,
+                  projects: projectsState.projects,
+                  activeProject: projectsState.selectedProject,
+                  onSelectProject: (id) =>
+                      context.read<ProjectsCubit>().selectProject(id),
                   onCreateProject: _openCreateProject,
                   onNotificationsTap: _openNotifications,
                   onProfileTap: () => _selectTab(3),
@@ -253,7 +276,6 @@ class _MainAppShellState extends State<MainAppShell> {
             index: _currentTab,
             children: [
               TrackProjectScreen(
-                appState: widget.appState,
                 onCreateProject: _openCreateProject,
                 onOpenCalculator: _openCalculator,
                 onOpenMarket: () => _selectTab(1),
@@ -279,33 +301,34 @@ class _MainAppShellState extends State<MainAppShell> {
                 initialEmail: widget.appState.email,
                 initialWilaya: widget.appState.wilayaLabel,
                 initialCommune: widget.appState.commune,
-                activeProjectsCount: widget.appState.projects.length,
-                activeProjectSummary: widget.appState.activeProject == null
+                activeProjectsCount: projectsState.projects.length,
+                activeProjectSummary: selectedSummary == null
                     ? 'No active project yet'
-                    : '${widget.appState.activeProject!.name} (${widget.appState.activeProject!.phases.firstWhere((p) => p.status == 'in_progress', orElse: () => widget.appState.activeProject!.phases.last).name})',
+                    : '${selectedSummary.project.name} (${selectedSummary.activePhaseName ?? 'Active'})',
                 onMyProjects: () => _selectTab(0),
                 onNewProject: _openCreateProject,
                 onOrdersAndQuotes: _openDelivery,
                 onLogout: widget.onLogout,
-                onProfileUpdated: ({
-                  required String fullName,
-                  required String phone,
-                  required String email,
-                  required String address,
-                  required String wilayaLabel,
-                  required String commune,
-                  dynamic profileImage,
-                }) {
-                  widget.appState.updateProfile(
-                    newFullName: fullName,
-                    newPhone: phone,
-                    newEmail: email,
-                    newAddress: address,
-                    newWilayaLabel: wilayaLabel,
-                    newCommune: commune,
-                    newProfileImage: profileImage,
-                  );
-                },
+                onProfileUpdated:
+                    ({
+                      required String fullName,
+                      required String phone,
+                      required String email,
+                      required String address,
+                      required String wilayaLabel,
+                      required String commune,
+                      dynamic profileImage,
+                    }) {
+                      widget.appState.updateProfile(
+                        newFullName: fullName,
+                        newPhone: phone,
+                        newEmail: email,
+                        newAddress: address,
+                        newWilayaLabel: wilayaLabel,
+                        newCommune: commune,
+                        newProfileImage: profileImage,
+                      );
+                    },
               ),
             ],
           ),

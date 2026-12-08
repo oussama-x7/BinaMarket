@@ -11,11 +11,9 @@ class CreateProjectLogic extends ChangeNotifier {
 
   String _buildingType = 'House';
   Wilaya _selectedWilaya = algeriaWilayas[15]; // 16 - Alger
-  bool _isEstimating = false;
 
   String get buildingType => _buildingType;
   Wilaya get selectedWilaya => _selectedWilaya;
-  bool get isEstimating => _isEstimating;
 
   void setBuildingType(String type) {
     if (_buildingType == type) return;
@@ -29,23 +27,13 @@ class CreateProjectLogic extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> estimateProject() async {
-    if (!(formKey.currentState?.validate() ?? false)) return false;
-    _isEstimating = true;
-    notifyListeners();
-
-    await Future<void>.delayed(const Duration(milliseconds: 550));
-
-    _isEstimating = false;
-    notifyListeners();
-    return true;
-  }
+  bool validate() => formKey.currentState?.validate() ?? false;
 
   double get parsedArea =>
       double.tryParse(areaController.text.replaceAll(' ', '')) ?? 240.0;
 
-  int get parsedBudget =>
-      int.tryParse(budgetController.text.replaceAll(' ', '')) ?? 6500000;
+  double get parsedBudget =>
+      double.tryParse(budgetController.text.replaceAll(' ', '')) ?? 6500000.0;
 
   @override
   void dispose() {

@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:binamarket/core/constants/algeria_wilayas.dart';
 import 'package:binamarket/core/database/db_constants.dart';
@@ -14,15 +16,27 @@ class DbHelper {
 
   static final DbHelper instance = DbHelper._();
   static const String _dbName = 'binamarket.db';
-  static const int _dbVersion = 1;
+  static const int _dbVersion = 2;
 
   Database? _database;
   Duration? lastSeedDuration;
+  static bool _factoryInitialized = false;
+
+  static void _ensureFactory() {
+    if (_factoryInitialized) return;
+    _factoryInitialized = true;
+    if (!kIsWeb &&
+        (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+    }
+  }
 
   Future<Database> get database async {
     if (_database != null && _database!.isOpen) {
       return _database!;
     }
+    _ensureFactory();
     WidgetsFlutterBinding.ensureInitialized();
     final dbDir = await getDatabasesPath();
     final dbPath = p.join(dbDir, _dbName);
@@ -48,6 +62,7 @@ class DbHelper {
   }
 
   Future<Database> _openAtPath(String path) {
+    _ensureFactory();
     return openDatabase(
       path,
       version: _dbVersion,
@@ -239,6 +254,8 @@ class DbHelper {
         ${CalculatorEstimateCols.title} TEXT,
         ${CalculatorEstimateCols.buildingType} TEXT CHECK(${CalculatorEstimateCols.buildingType} IN ('house', 'school', 'other')),
         ${CalculatorEstimateCols.areaM2} REAL,
+        ${CalculatorEstimateCols.levelIndex} INTEGER NOT NULL DEFAULT 1,
+        ${CalculatorEstimateCols.lossPercent} INTEGER NOT NULL DEFAULT 10,
         ${CalculatorEstimateCols.createdAt} TEXT NOT NULL,
         FOREIGN KEY (${CalculatorEstimateCols.projectId}) REFERENCES ${DbTables.projects}(${ProjectCols.id}) ON DELETE CASCADE
       )
@@ -410,7 +427,15 @@ class DbHelper {
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    // Future schema migrations go here, e.g.:
-    // if (oldVersion < 2) { await db.execute('ALTER TABLE ...'); }
+    if (oldVersion < 2) {
+      await db.execute(
+        'ALTER TABLE ${DbTables.calculatorEstimates} '
+        'ADD COLUMN ${CalculatorEstimateCols.levelIndex} INTEGER NOT NULL DEFAULT 1',
+      );
+      await db.execute(
+        'ALTER TABLE ${DbTables.calculatorEstimates} '
+        'ADD COLUMN ${CalculatorEstimateCols.lossPercent} INTEGER NOT NULL DEFAULT 10',
+      );
+    }
   }
 }

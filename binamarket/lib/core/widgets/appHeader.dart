@@ -2,13 +2,13 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import 'package:binamarket/core/services/app_state.dart';
 import 'package:binamarket/core/theme/colors.dart';
+import 'package:binamarket/features/projects/data/models/projects_model.dart';
 
 class StitchAppHeader extends StatelessWidget implements PreferredSizeWidget {
-  final List<AppProjectModel> projects;
-  final AppProjectModel? activeProject;
-  final ValueChanged<String> onSelectProject;
+  final List<ProjectModel> projects;
+  final ProjectModel? activeProject;
+  final ValueChanged<int> onSelectProject;
   final VoidCallback onCreateProject;
   final VoidCallback onNotificationsTap;
   final VoidCallback onProfileTap;
@@ -58,18 +58,18 @@ class StitchAppHeader extends StatelessWidget implements PreferredSizeWidget {
                   child: Row(
                     children: [
                       Flexible(
-                        child: PopupMenuButton<String>(
+                        child: PopupMenuButton<int>(
                           onSelected: (value) {
-                            if (value == '__new__') {
+                            if (value == -1) {
                               onCreateProject();
                             } else {
                               onSelectProject(value);
                             }
                           },
                           itemBuilder: (context) => [
-                            ...projects.map(
-                              (p) => PopupMenuItem<String>(
-                                value: p.id,
+                            ...projects.where((p) => p.id != null).map(
+                              (p) => PopupMenuItem<int>(
+                                value: p.id!,
                                 child: Row(
                                   children: [
                                     Icon(
@@ -91,8 +91,8 @@ class StitchAppHeader extends StatelessWidget implements PreferredSizeWidget {
                               ),
                             ),
                             const PopupMenuDivider(),
-                            const PopupMenuItem<String>(
-                              value: '__new__',
+                            const PopupMenuItem<int>(
+                              value: -1,
                               child: Row(
                                 children: [
                                   Icon(
@@ -158,7 +158,7 @@ class StitchAppHeader extends StatelessWidget implements PreferredSizeWidget {
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
-                            activeProject!.badge,
+                            activeProject!.wilayaBadge,
                             style: textTheme.labelSmall?.copyWith(
                               color: const Color(0xFF2C1600),
                               fontWeight: FontWeight.w700,

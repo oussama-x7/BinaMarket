@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:binamarket/core/services/app_state.dart';
+import 'package:binamarket/core/constants/algeria_wilayas.dart';
 import 'package:binamarket/core/theme/colors.dart';
+import 'package:binamarket/features/projects/data/models/project_phase_model.dart';
+import 'package:binamarket/features/projects/data/models/projects_model.dart';
+import 'package:binamarket/features/projects/data/repositories/projects_repository.dart';
+import 'package:binamarket/features/projects/logic/project_tracking_cubit.dart';
+import 'package:binamarket/features/projects/logic/project_tracking_state.dart';
+import 'package:binamarket/features/projects/logic/projects_cubit.dart';
+import 'package:binamarket/features/projects/logic/projects_state.dart';
 import 'package:binamarket/features/projects/logic/trackProjectLogic.dart';
 
 class TrackProjectScreen extends StatefulWidget {
-  final AppState appState;
   final VoidCallback onCreateProject;
   final VoidCallback onOpenCalculator;
   final VoidCallback onOpenMarket;
 
   const TrackProjectScreen({
     super.key,
-    required this.appState,
     required this.onCreateProject,
     required this.onOpenCalculator,
     required this.onOpenMarket,
@@ -23,6 +29,10 @@ class TrackProjectScreen extends StatefulWidget {
 }
 
 class _TrackProjectScreenState extends State<TrackProjectScreen> {
+  static final Map<int, String> _wilayaNameByCode = {
+    for (final w in algeriaWilayas) int.parse(w.code): w.name,
+  };
+
   late final TrackProjectLogic _logic;
 
   @override
@@ -37,10 +47,14 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
     super.dispose();
   }
 
-  void _showAddExpenseDialog() {
+  void _showAddExpenseDialog(BuildContext trackingContext) {
     final titleCtrl = TextEditingController();
     final amountCtrl = TextEditingController();
-    final catCtrl = TextEditingController(text: 'Structural Work');
+    final trackingCubit = trackingContext.read<ProjectTrackingCubit>();
+    final projectsCubit = context.read<ProjectsCubit>();
+    final activePhaseName =
+        trackingCubit.state.activePhase?.name ?? 'General';
+    final catCtrl = TextEditingController(text: activePhaseName);
 
     showDialog<void>(
       context: context,
@@ -80,16 +94,16 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () {
+            onPressed: () async {
               final title = titleCtrl.text.trim();
-              final amount = int.tryParse(amountCtrl.text.trim()) ?? 0;
+              final amount = double.tryParse(amountCtrl.text.trim()) ?? 0;
               if (title.isNotEmpty && amount > 0) {
-                widget.appState.addExpenseToActiveProject(
-                  title: title,
-                  category: catCtrl.text.trim(),
-                  amountDa: amount,
-                );
                 Navigator.pop(ctx);
+                await trackingCubit.addExpense(
+                  amount: amount,
+                  description: title,
+                );
+                await projectsCubit.refreshProjects();
               }
             },
             style: FilledButton.styleFrom(
@@ -105,14 +119,20 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final projectsStatus =
+        context.select((ProjectsCubit c) => c.state.status);
+    final selectedProject =
+        context.select((ProjectsCubit c) => c.state.selectedProject);
 
     return Scaffold(
       backgroundColor: AppColors.surface,
-      body: ListenableBuilder(
-        listenable: Listenable.merge([widget.appState, _logic]),
-        builder: (context, _) {
-          final project = widget.appState.activeProject;
-          if (project == null) {
+      body: Builder(
+        builder: (context) {
+          if (projectsStatus == ProjectsStatus.loading &&
+              selectedProject == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (selectedProject == null || selectedProject.id == null) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -181,121 +201,175 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
               ),
             );
           }
-          final spentPct = (project.spentRatio * 100).round();
-          final remainingPct = 100 - spentPct;
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Wilaya & Lot context bar
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on,
-                          size: 16,
-                          color: AppColors.casbah,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Wilaya ${project.wilayaCode} – ${project.wilayaName}',
-                          style: textTheme.labelMedium?.copyWith(
-                            color: AppColors.muted,
+          return BlocProvider<ProjectTrackingCubit>(
+            key: ValueKey(selectedProject.id),
+            create: (ctx) => ProjectTrackingCubit(
+              projectsRepository: ctx.read<ProjectsRepository>(),
+              projectId: selectedProject.id!,
+            )..loadTracking(),
+            child: BlocConsumer<ProjectTrackingCubit, ProjectTrackingState>(
+              listenWhen: (prev, curr) =>
+                  curr.status == ProjectTrackingStatus.failure &&
+                  curr.errorMessage != null &&
+                  curr.errorMessage != prev.errorMessage,
+              listener: (context, state) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(state.errorMessage!)),
+                );
+              },
+              builder: (trackingContext, trackingState) {
+                if (trackingState.project == null &&
+                    trackingState.status == ProjectTrackingStatus.loading) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                final project = trackingState.project ?? selectedProject;
+                final totalBudgetDa = (project.totalBudget ?? 0).round();
+                final totalSpentDa = trackingState.totalSpent.round();
+                final remainingDa = trackingState.remainingBudget.round();
+                final spentRatio = trackingState.spentRatio;
+                final spentPct = (spentRatio * 100).round();
+                final remainingPct = 100 - spentPct;
+                final wilayaCodeStr =
+                    (project.wilayaCode ?? 0).toString().padLeft(2, '0');
+                final wilayaName =
+                    _wilayaNameByCode[project.wilayaCode] ?? 'Algeria';
+
+                return ListenableBuilder(
+                  listenable: _logic,
+                  builder: (context, _) {
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Wilaya & Lot context bar
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.location_on,
+                                    size: 16,
+                                    color: AppColors.casbah,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Wilaya $wilayaCodeStr – $wilayaName',
+                                    style: textTheme.labelMedium?.copyWith(
+                                      color: AppColors.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceHigh,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  'New Lot',
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceHigh,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        project.lotLabel,
-                        style: textTheme.labelSmall?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
+                          const SizedBox(height: 14),
 
-                // Triple Stat Cards
-                Row(
-                  children: [
-                    Expanded(
-                      child: _statCard(
-                        textTheme,
-                        label: 'BUDGET',
-                        value: _logic.formatMillions(project.totalBudgetDa),
-                        sub: 'DA',
-                        barFraction: 1.0,
-                        barColor: AppColors.primary,
-                        valueColor: AppColors.onSurface,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _statCard(
-                        textTheme,
-                        label: 'SPENT',
-                        value: _logic.formatMillions(project.totalSpentDa),
-                        sub: 'DA ($spentPct%)',
-                        barFraction: project.spentRatio,
-                        barColor: AppColors.terracottaDeep,
-                        valueColor: AppColors.terracotta,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _statCard(
-                        textTheme,
-                        label: 'REMAINING',
-                        value: _logic.formatMillions(project.remainingDa),
-                        sub: 'DA ($remainingPct%)',
-                        barFraction: 1 - project.spentRatio,
-                        barColor: const Color(0xFF825422),
-                        valueColor: const Color(0xFF825422),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
+                          // Triple Stat Cards
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _statCard(
+                                  textTheme,
+                                  label: 'BUDGET',
+                                  value: _logic.formatMillions(totalBudgetDa),
+                                  sub: 'DA',
+                                  barFraction: 1.0,
+                                  barColor: AppColors.primary,
+                                  valueColor: AppColors.onSurface,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _statCard(
+                                  textTheme,
+                                  label: 'SPENT',
+                                  value: _logic.formatMillions(totalSpentDa),
+                                  sub: 'DA ($spentPct%)',
+                                  barFraction: spentRatio,
+                                  barColor: AppColors.terracottaDeep,
+                                  valueColor: AppColors.terracotta,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _statCard(
+                                  textTheme,
+                                  label: 'REMAINING',
+                                  value: _logic.formatMillions(remainingDa),
+                                  sub: 'DA ($remainingPct%)',
+                                  barFraction: 1 - spentRatio,
+                                  barColor: const Color(0xFF825422),
+                                  valueColor: const Color(0xFF825422),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
 
-                // Segmented Control
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainer,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    children: [
-                      _segmentBtn(textTheme, 0, 'Budget'),
-                      _segmentBtn(textTheme, 1, 'Roadmap'),
-                      _segmentBtn(textTheme, 2, 'Tracking'),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
+                          // Segmented Control
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceContainer,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              children: [
+                                _segmentBtn(textTheme, 0, 'Budget'),
+                                _segmentBtn(textTheme, 1, 'Roadmap'),
+                                _segmentBtn(textTheme, 2, 'Tracking'),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
 
-                if (_logic.selectedSegment == 0)
-                  _buildBudgetView(textTheme, project)
-                else if (_logic.selectedSegment == 1)
-                  _buildRoadmapView(textTheme, project)
-                else
-                  _buildTrackingView(textTheme, project, spentPct),
-              ],
+                          if (_logic.selectedSegment == 0)
+                            _buildBudgetView(
+                              textTheme,
+                              project,
+                              wilayaName,
+                              trackingState,
+                            )
+                          else if (_logic.selectedSegment == 1)
+                            _buildRoadmapView(
+                              trackingContext,
+                              textTheme,
+                              trackingState,
+                            )
+                          else
+                            _buildTrackingView(
+                              trackingContext,
+                              textTheme,
+                              trackingState,
+                              spentPct,
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                );
+              },
             ),
           );
         },
@@ -396,7 +470,14 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
     );
   }
 
-  Widget _buildBudgetView(TextTheme textTheme, AppProjectModel project) {
+  Widget _buildBudgetView(
+    TextTheme textTheme,
+    ProjectModel project,
+    String wilayaName,
+    ProjectTrackingState trackingState,
+  ) {
+    final totalBudgetDa = (project.totalBudget ?? 0).round();
+    final phases = trackingState.phases;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -425,7 +506,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${_logic.formatDa((project.totalBudgetDa * 0.94).round())} – ${_logic.formatDa(project.totalBudgetDa)} DA',
+                          '${_logic.formatDa((totalBudgetDa * 0.94).round())} – ${_logic.formatDa(totalBudgetDa)} DA',
                           style: textTheme.titleMedium?.copyWith(
                             color: AppColors.onSurface,
                             fontWeight: FontWeight.w700,
@@ -475,7 +556,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Indicative estimate based on ${project.wilayaName} market rates.',
+                      'Indicative estimate based on $wilayaName market rates.',
                       style: textTheme.bodySmall?.copyWith(
                         color: AppColors.muted,
                       ),
@@ -509,7 +590,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                     ),
                   ),
                   Text(
-                    '${project.phases.length} key stages',
+                    '${phases.length} key stages',
                     style: textTheme.labelSmall?.copyWith(
                       color: AppColors.muted,
                     ),
@@ -517,12 +598,16 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                 ],
               ),
               const SizedBox(height: 14),
-              ...project.phases.map((ph) {
-                final isDone = ph.status == 'completed';
+              ...phases.map((ph) {
+                final isDone = ph.status == 'done';
                 final isActive = ph.status == 'in_progress';
-                final progress = ph.allocatedDa > 0
-                    ? (ph.spentDa / ph.allocatedDa).clamp(0.0, 1.0)
-                    : 0.0;
+                final allocated = ph.allocatedBudget ?? 0.0;
+                final spent = trackingState.spentForPhase(ph.id);
+                final percent = totalBudgetDa > 0
+                    ? (allocated / totalBudgetDa * 100).round()
+                    : 0;
+                final progress =
+                    allocated > 0 ? (spent / allocated).clamp(0.0, 1.0) : 0.0;
 
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -570,7 +655,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
-                                      '${ph.percent}%',
+                                      '$percent%',
                                       style: textTheme.labelSmall?.copyWith(
                                         color: AppColors.muted,
                                       ),
@@ -580,7 +665,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                               ),
                             ),
                             Text(
-                              '${_logic.formatDa(ph.allocatedDa)} DA',
+                              '${_logic.formatDa(allocated.round())} DA',
                               style: textTheme.labelLarge?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: isActive
@@ -634,7 +719,12 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
     );
   }
 
-  Widget _buildRoadmapView(TextTheme textTheme, AppProjectModel project) {
+  Widget _buildRoadmapView(
+    BuildContext trackingContext,
+    TextTheme textTheme,
+    ProjectTrackingState trackingState,
+  ) {
+    final phases = trackingState.phases;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -655,7 +745,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
-                '${project.phases.where((p) => p.status == 'completed').length} of ${project.phases.length} done',
+                '${phases.where((p) => p.status == 'done').length} of ${phases.length} done',
                 style: textTheme.labelSmall?.copyWith(
                   color: const Color(0xFF2C1600),
                   fontWeight: FontWeight.w700,
@@ -665,9 +755,9 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
           ],
         ),
         const SizedBox(height: 14),
-        ...List.generate(project.phases.length, (i) {
-          final ph = project.phases[i];
-          final isDone = ph.status == 'completed';
+        ...List.generate(phases.length, (i) {
+          final ph = phases[i];
+          final isDone = ph.status == 'done';
           final isActive = ph.status == 'in_progress';
 
           return Padding(
@@ -761,7 +851,16 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                       height: 44,
                       width: double.infinity,
                       child: FilledButton.icon(
-                        onPressed: widget.appState.completeActivePhase,
+                        onPressed: () async {
+                          await trackingContext
+                              .read<ProjectTrackingCubit>()
+                              .completeActivePhase();
+                          if (mounted) {
+                            await context
+                                .read<ProjectsCubit>()
+                                .refreshProjects();
+                          }
+                        },
                         icon: const Icon(Icons.done_all, size: 18),
                         label: const Text('Mark as Completed'),
                         style: FilledButton.styleFrom(
@@ -790,17 +889,29 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
   }
 
   Widget _buildTrackingView(
+    BuildContext trackingContext,
     TextTheme textTheme,
-    AppProjectModel project,
+    ProjectTrackingState trackingState,
     int spentPct,
   ) {
-    final warningPhases = project.phases.where(
-      (ph) =>
-          ph.status == 'in_progress' &&
-          ph.allocatedDa > 0 &&
-          (ph.spentDa / ph.allocatedDa) >= 0.9,
-    );
-    final warningPhase = warningPhases.isNotEmpty ? warningPhases.first : null;
+    final phases = trackingState.phases;
+    final phaseNameById = <int, String>{
+      for (final p in phases)
+        if (p.id != null) p.id!: p.name,
+    };
+    final warningPhases = phases.where((ph) {
+      final allocated = ph.allocatedBudget ?? 0.0;
+      final spent = trackingState.spentForPhase(ph.id);
+      return ph.status == 'in_progress' &&
+          allocated > 0 &&
+          (spent / allocated) >= 0.9;
+    });
+    final ProjectPhaseModel? warningPhase =
+        warningPhases.isNotEmpty ? warningPhases.first : null;
+    final warningSpent = warningPhase == null
+        ? 0.0
+        : trackingState.spentForPhase(warningPhase.id);
+    final warningAllocated = warningPhase?.allocatedBudget ?? 1.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -837,7 +948,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
               ClipRRect(
                 borderRadius: BorderRadius.circular(999),
                 child: LinearProgressIndicator(
-                  value: project.spentRatio,
+                  value: trackingState.spentRatio,
                   minHeight: 8,
                   backgroundColor: AppColors.surfaceContainer,
                   valueColor: const AlwaysStoppedAnimation<Color>(
@@ -875,7 +986,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                         ),
                       ),
                       Text(
-                        '${warningPhase.name} is at ${(warningPhase.spentDa * 100 / warningPhase.allocatedDa).round()}% of its allocated budget.',
+                        '${warningPhase.name} is at ${(warningSpent * 100 / warningAllocated).round()}% of its allocated budget.',
                         style: textTheme.bodySmall?.copyWith(
                           color: const Color(0xFF93000A),
                         ),
@@ -901,7 +1012,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
               ),
             ),
             FilledButton.icon(
-              onPressed: _showAddExpenseDialog,
+              onPressed: () => _showAddExpenseDialog(trackingContext),
               icon: const Icon(Icons.add, size: 16),
               label: const Text('Add'),
               style: FilledButton.styleFrom(
@@ -920,7 +1031,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
             color: AppColors.white,
             borderRadius: BorderRadius.circular(16),
           ),
-          child: project.expenses.isEmpty
+          child: trackingState.expenses.isEmpty
               ? Padding(
                   padding: const EdgeInsets.all(20),
                   child: Text(
@@ -932,22 +1043,37 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                   ),
                 )
               : Column(
-                  children: project.expenses.map((e) {
+                  children: trackingState.expenses.map((e) {
+                    final categoryLabel =
+                        phaseNameById[e.phaseId] ?? 'General';
+                    final dateLabel = e.expenseDate.split('T').first;
                     return ListTile(
+                      onLongPress: e.id == null
+                          ? null
+                          : () async {
+                              await trackingContext
+                                  .read<ProjectTrackingCubit>()
+                                  .deleteExpense(e.id!);
+                              if (mounted) {
+                                await context
+                                    .read<ProjectsCubit>()
+                                    .refreshProjects();
+                              }
+                            },
                       title: Text(
-                        e.title,
+                        e.description ?? 'Site Expense',
                         style: textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                           color: AppColors.onSurface,
                         ),
                       ),
-                      subtitle: Text('${e.dateLabel} • ${e.category}'),
+                      subtitle: Text('$dateLabel • $categoryLabel'),
                       trailing: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            '${_logic.formatDa(e.amountDa)} DA',
+                            '${_logic.formatDa(e.amount.round())} DA',
                             style: textTheme.labelLarge?.copyWith(
                               fontWeight: FontWeight.w700,
                               color: AppColors.onSurface,
@@ -959,13 +1085,11 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                               vertical: 1,
                             ),
                             decoration: BoxDecoration(
-                              color: e.source == 'Market'
-                                  ? AppColors.surfaceHigh
-                                  : AppColors.ochreFixed,
+                              color: AppColors.ochreFixed,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
-                              e.source,
+                              'Manual',
                               style: textTheme.labelSmall?.copyWith(
                                 fontSize: 10,
                                 color: AppColors.onSurface,

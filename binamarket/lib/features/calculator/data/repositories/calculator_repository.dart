@@ -125,4 +125,35 @@ class CalculatorRepository {
       whereArgs: [id],
     );
   }
+
+  Future<List<CalculatorEstimateModel>> getEstimatesByProject(
+    int projectId,
+  ) async {
+    final db = await _dbHelper.database;
+    final rows = await db.query(
+      DbTables.calculatorEstimates,
+      where: '${CalculatorEstimateCols.projectId} = ?',
+      whereArgs: [projectId],
+      orderBy: '${CalculatorEstimateCols.id} DESC',
+    );
+    return rows.map(CalculatorEstimateModel.fromMap).toList();
+  }
+
+  Future<int> saveEstimateWithItems(
+    CalculatorEstimateModel estimate,
+    List<CalculatorMaterialItemModel> items,
+  ) async {
+    final db = await _dbHelper.database;
+    return db.transaction((txn) async {
+      final estimateId =
+          await txn.insert(DbTables.calculatorEstimates, estimate.toMap());
+      for (final item in items) {
+        await txn.insert(
+          DbTables.calculatorMaterialItems,
+          item.copyWith(estimateId: estimateId).toMap(),
+        );
+      }
+      return estimateId;
+    });
+  }
 }
