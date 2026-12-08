@@ -1,9 +1,16 @@
 // ignore_for_file: file_names
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:binamarket/core/constants/algeria_wilayas.dart';
 import 'package:binamarket/core/theme/colors.dart';
+import 'package:binamarket/features/premium/data/models/professional_model.dart';
 import 'package:binamarket/features/premium/logic/premiumScreenLogic.dart';
+import 'package:binamarket/features/premium/logic/premium_cubit.dart';
+import 'package:binamarket/features/premium/logic/premium_state.dart';
+import 'package:binamarket/features/projects/logic/projects_cubit.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class PremiumScreen extends StatefulWidget {
   const PremiumScreen({
@@ -26,7 +33,13 @@ class PremiumScreen extends StatefulWidget {
 }
 
 class _PremiumScreenState extends State<PremiumScreen> {
+  static final Map<int, String> _wilayaNameByCode = {
+    for (final w in algeriaWilayas) int.parse(w.code): w.name,
+  };
+
   final PremiumScreenLogic _logic = PremiumScreenLogic();
+  int? _selectedProjectId;
+  bool _projectInitialized = false;
 
   @override
   void dispose() {
@@ -34,32 +47,114 @@ class _PremiumScreenState extends State<PremiumScreen> {
     super.dispose();
   }
 
+  PremiumProfessional _toUiProfessional(
+    BuildContext context,
+    ProfessionalModel m,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final parts = m.name.trim().split(RegExp(r'\s+'));
+    final initials = parts.length >= 2
+        ? '${parts.first[0]}${parts.last[0]}'.toUpperCase()
+        : (m.name.isNotEmpty ? m.name[0].toUpperCase() : 'PR');
+    final bioParts = (m.bio ?? '').split('•');
+    final role = bioParts.isNotEmpty && bioParts.first.trim().isNotEmpty
+        ? bioParts.first.trim()
+        : (m.specialty == 'architect'
+            ? l10n.premiumBoardArchitectFallback
+            : l10n.premiumCivilEngFallback);
+    final expertise = bioParts.length > 1
+        ? bioParts.sublist(1).join('•').trim()
+        : (m.bio ?? '');
+    final wCode = m.wilayaCode;
+    final location = wCode != null
+        ? l10n.deliveryWilayaLabel('$wCode - ${_wilayaNameByCode[wCode] ?? l10n.commonAlgeria}')
+        : l10n.premiumAllAlgeria;
+    return PremiumProfessional(
+      name: m.name,
+      initials: initials,
+      rating: m.rating ?? 4.8,
+      reviewCount: 20,
+      role: role,
+      location: location,
+      expertise: expertise,
+      availability: l10n.premiumAvailable,
+      serviceName: m.specialty == 'architect'
+          ? l10n.premiumServiceArchPlans
+          : l10n.premiumServiceProConsult,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _logic,
-      builder: (context, _) => Scaffold(
-        backgroundColor: AppColors.surface,
-        body: SafeArea(
-          child: Column(
-            children: [
-              _buildFrameSwitcher(),
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220),
-                  child: _logic.frame == PremiumScreenFrame.catalogue
-                      ? _buildCatalogue(key: const ValueKey('catalogue'))
-                      : _buildRequestForm(key: const ValueKey('request')),
-                ),
+    final projects = context.select((ProjectsCubit c) => c.state.projects);
+    final activeProjectId =
+        context.select((ProjectsCubit c) => c.state.selectedProjectId);
+    if (!_projectInitialized) {
+      _selectedProjectId = activeProjectId;
+      _projectInitialized = true;
+    } else if (_selectedProjectId != null &&
+        !projects.any((p) => p.id == _selectedProjectId)) {
+      _selectedProjectId = activeProjectId;
+    }
+
+    return BlocConsumer<PremiumCubit, PremiumState>(
+      listenWhen: (prev, curr) =>
+          (curr.lastSubmittedRequestId != null &&
+              prev.lastSubmittedRequestId != curr.lastSubmittedRequestId) ||
+          (curr.status == PremiumStatus.failure &&
+              curr.errorCode != PremiumErrorCode.none &&
+              curr.errorCode != prev.errorCode),
+      listener: (context, state) {
+        if (state.lastSubmittedRequestId != null) {
+          context.read<PremiumCubit>().clearLastSubmittedRequestId();
+          _showSentSnackBar();
+        } else if (state.status == PremiumStatus.failure) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                behavior: SnackBarBehavior.floating,
+                backgroundColor: AppColors.mineral,
+                content: Text(AppLocalizations.of(context).premiumSubmitFailed),
               ),
-            ],
+            );
+        }
+      },
+      builder: (context, premiumState) {
+        return AnimatedBuilder(
+          animation: _logic,
+          builder: (context, _) => Scaffold(
+            backgroundColor: AppColors.surface,
+            body: SafeArea(
+              child: Column(
+                children: [
+                  _buildFrameSwitcher(),
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      child: _logic.frame == PremiumScreenFrame.catalogue
+                          ? _buildCatalogue(
+                              premiumState,
+                              key: const ValueKey('catalogue'),
+                            )
+                          : _buildRequestForm(
+                              premiumState,
+                              projects,
+                              key: const ValueKey('request'),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
   Widget _buildFrameSwitcher() {
+    final l10n = AppLocalizations.of(context);
     final showingCatalogue = _logic.frame == PremiumScreenFrame.catalogue;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
@@ -76,14 +171,14 @@ class _PremiumScreenState extends State<PremiumScreen> {
                 children: [
                   Expanded(
                     child: _frameButton(
-                      label: 'Experts Catalog',
+                      label: l10n.premiumTabCatalog,
                       active: showingCatalogue,
                       onTap: _logic.showCatalogue,
                     ),
                   ),
                   Expanded(
                     child: _frameButton(
-                      label: 'Request Form',
+                      label: l10n.premiumTabRequest,
                       active: !showingCatalogue,
                       showDot: true,
                       onTap: _logic.showRequestForm,
@@ -97,7 +192,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
           const Icon(Icons.verified, size: 16, color: AppColors.muted),
           const SizedBox(width: 4),
           Text(
-            'DPA CERTIFIED',
+            l10n.premiumDpaCertifiedCaps,
             style: Theme.of(context).textTheme.labelSmall
                 ?.copyWith(color: AppColors.muted, letterSpacing: 0.5),
           ),
@@ -152,7 +247,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
     );
   }
 
-  Widget _buildCatalogue({Key? key}) {
+  Widget _buildCatalogue(PremiumState premiumState, {Key? key}) {
     return SingleChildScrollView(
       key: key,
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -165,13 +260,14 @@ class _PremiumScreenState extends State<PremiumScreen> {
           const SizedBox(height: 18),
           _buildZigzagSeparator(),
           const SizedBox(height: 10),
-          _buildProfessionalsSection(),
+          _buildProfessionalsSection(premiumState),
         ],
       ),
     );
   }
 
   Widget _buildHeroCard() {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -183,20 +279,20 @@ class _PremiumScreenState extends State<PremiumScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _pill(
-            'BinaMarket Premium',
+            l10n.premiumBadge,
             background: AppColors.ochre,
             foreground: AppColors.mineral,
             icon: Icons.auto_awesome,
           ),
           const SizedBox(height: 12),
           Text(
-            'Work with Certified Experts',
+            l10n.premiumHeroTitle,
             style: Theme.of(context).textTheme.headlineSmall
                 ?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
           Text(
-            'Certified support to secure your blueprints, technical compliance, and construction budget.',
+            l10n.premiumHeroSubtitle,
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: AppColors.muted, height: 1.4),
           ),
@@ -209,9 +305,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
             ),
             child: Row(
               children: [
-                _trustMetric('100%', 'Architects Board', AppColors.casbah),
-                _trustMetric('24h', 'Response Time', AppColors.terracotta),
-                _trustMetric('0 DA', 'Initial Quote', AppColors.ochre),
+                _trustMetric('100%', l10n.premiumMetricArchitects, AppColors.casbah),
+                _trustMetric('24h', l10n.premiumMetricResponse, AppColors.terracotta),
+                _trustMetric(l10n.deliveryFreePrice, l10n.premiumMetricQuote, AppColors.ochre),
               ],
             ),
           ),
@@ -242,6 +338,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
   }
 
   Widget _buildServicesSection() {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -249,12 +346,12 @@ class _PremiumScreenState extends State<PremiumScreen> {
           children: [
             Expanded(
               child: Text(
-                'Our Key Services',
+                l10n.premiumKeyServices,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
             _pill(
-              '4 modules',
+              l10n.premiumModulesCount(PremiumScreenLogic.services.length),
               background: AppColors.surfaceHigh,
               foreground: AppColors.muted,
             ),
@@ -375,7 +472,13 @@ class _PremiumScreenState extends State<PremiumScreen> {
     );
   }
 
-  Widget _buildProfessionalsSection() {
+  Widget _buildProfessionalsSection(PremiumState premiumState) {
+    final l10n = AppLocalizations.of(context);
+    final uiPros = premiumState.professionals.isNotEmpty
+        ? premiumState.professionals
+            .map((m) => _toUiProfessional(context, m))
+            .toList()
+        : PremiumScreenLogic.professionals;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -386,13 +489,13 @@ class _PremiumScreenState extends State<PremiumScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Recommended Professionals',
+                    l10n.premiumRecommendedPros,
                     style: Theme.of(context).textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Boumerdès (35) & Algiers (16)',
+                    l10n.premiumRecommendedWilayas,
                     style: Theme.of(context).textTheme.bodySmall
                         ?.copyWith(color: AppColors.muted),
                   ),
@@ -407,7 +510,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        for (final professional in PremiumScreenLogic.professionals) ...[
+        for (final professional in uiPros) ...[
           _professionalCard(professional),
           const SizedBox(height: 10),
         ],
@@ -544,7 +647,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
               FilledButton.icon(
                 onPressed: () => _logic.requestProfessional(professional),
                 icon: const Icon(Icons.arrow_forward, size: 16),
-                label: const Text('Request'),
+                label: Text(AppLocalizations.of(context).premiumRequestBtn),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.terracotta,
                   foregroundColor: AppColors.white,
@@ -583,7 +686,13 @@ class _PremiumScreenState extends State<PremiumScreen> {
     );
   }
 
-  Widget _buildRequestForm({Key? key}) {
+  Widget _buildRequestForm(
+    PremiumState premiumState,
+    List<dynamic> projects, {
+    Key? key,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final isLoading = premiumState.status == PremiumStatus.loading;
     return SingleChildScrollView(
       key: key,
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -616,7 +725,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'CUSTOM SERVICE',
+                        l10n.premiumCustomService,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: AppColors.terracottaDeep,
                           letterSpacing: 0.8,
@@ -625,21 +734,21 @@ class _PremiumScreenState extends State<PremiumScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Request an Expert',
+                        l10n.premiumRequestExpert,
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                     ],
                   ),
                 ),
                 IconButton.filledTonal(
-                  tooltip: 'Close',
+                  tooltip: l10n.premiumCloseTooltip,
                   onPressed: _logic.showCatalogue,
                   icon: const Icon(Icons.close),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            _fieldLabel('Selected service'),
+            _fieldLabel(l10n.premiumSelectedService),
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -659,7 +768,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                     ),
                   ),
                   _pill(
-                    'DPA Certified',
+                    l10n.premiumDpaCertified,
                     background: AppColors.surfaceHigh,
                     foreground: AppColors.casbah,
                   ),
@@ -667,26 +776,33 @@ class _PremiumScreenState extends State<PremiumScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            _fieldLabel('Target project'),
+            _fieldLabel(l10n.premiumTargetProject),
             const SizedBox(height: 6),
-            DropdownButtonFormField<String>(
-              initialValue: _logic.selectedProject,
+            DropdownButtonFormField<int?>(
+              initialValue: _selectedProjectId,
               isExpanded: true,
               decoration: _inputDecoration(),
               items: [
-                for (final project in PremiumScreenLogic.projects)
-                  DropdownMenuItem(value: project, child: Text(project)),
+                for (final project in projects)
+                  DropdownMenuItem<int?>(
+                    value: project.id as int?,
+                    child: Text(project.name as String),
+                  ),
+                DropdownMenuItem<int?>(
+                  value: null,
+                  child: Text(l10n.premiumOtherSite),
+                ),
               ],
               onChanged: (value) {
-                if (value != null) _logic.selectProject(value);
+                setState(() => _selectedProjectId = value);
               },
             ),
             const SizedBox(height: 14),
             Row(
               children: [
-                Expanded(child: _fieldLabel('Details about your needs')),
+                Expanded(child: _fieldLabel(l10n.premiumNeedsDetails)),
                 Text(
-                  'Editable example',
+                  l10n.premiumEditableExample,
                   style: Theme.of(context).textTheme.labelSmall
                       ?.copyWith(color: AppColors.muted),
                 ),
@@ -700,12 +816,12 @@ class _PremiumScreenState extends State<PremiumScreen> {
               maxLines: 5,
               textCapitalization: TextCapitalization.sentences,
               decoration: _inputDecoration(
-                hintText: 'Briefly describe your needs',
+                hintText: l10n.premiumNeedsHint,
                 fillColor: AppColors.surfaceLow,
               ),
             ),
             const SizedBox(height: 14),
-            _fieldLabel('Preferred callback method'),
+            _fieldLabel(l10n.premiumCallbackMethod),
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.all(4),
@@ -725,7 +841,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                   Expanded(
                     child: _contactOption(
                       mode: PremiumContactMode.whatsapp,
-                      label: 'WhatsApp',
+                      label: l10n.premiumWhatsapp,
                       icon: Icons.chat,
                     ),
                   ),
@@ -750,7 +866,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Pricing is provided directly with no obligation by the certified professional before any work begins.',
+                      l10n.premiumPricingNote,
                       style: Theme.of(context).textTheme.bodySmall
                           ?.copyWith(color: AppColors.muted, height: 1.35),
                     ),
@@ -762,9 +878,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
             SizedBox(
               height: 50,
               child: FilledButton.icon(
-                onPressed: _submitRequest,
+                onPressed: isLoading ? null : () => _submitRequest(premiumState),
                 icon: const Icon(Icons.send, size: 18),
-                label: const Text('Send Request'),
+                label: Text(l10n.premiumSendRequest),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.terracotta,
                   foregroundColor: AppColors.white,
@@ -854,9 +970,28 @@ class _PremiumScreenState extends State<PremiumScreen> {
     );
   }
 
-  void _submitRequest() {
+  void _submitRequest(PremiumState premiumState) {
     final request = _logic.submitRequest();
     widget.onRequestSubmitted?.call(request);
+
+    int? profId;
+    for (final p in premiumState.professionals) {
+      if (p.name == _logic.selectedProfessional.name) {
+        profId = p.id;
+        break;
+      }
+    }
+
+    context.read<PremiumCubit>().submitRequest(
+          professionalId: profId,
+          projectId: _selectedProjectId,
+          serviceName: _logic.selectedService.name,
+          message: _logic.requestBrief,
+        );
+  }
+
+  void _showSentSnackBar() {
+    final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -864,22 +999,22 @@ class _PremiumScreenState extends State<PremiumScreen> {
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 5),
           backgroundColor: AppColors.mineral,
-          content: const Row(
+          content: Row(
             children: [
-              Icon(Icons.check_circle, color: AppColors.ochreFixed, size: 22),
-              SizedBox(width: 10),
+              const Icon(Icons.check_circle, color: AppColors.ochreFixed, size: 22),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Request Sent!',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                      l10n.premiumRequestSentTitle,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
-                      'A certified professional will contact you within 24 business hours.',
+                      l10n.premiumRequestSentDesc,
                     ),
                   ],
                 ),
@@ -887,7 +1022,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
             ],
           ),
           action: SnackBarAction(
-            label: 'CLOSE',
+            label: l10n.premiumCloseAction,
             textColor: AppColors.ochreFixed,
             onPressed: () {},
           ),

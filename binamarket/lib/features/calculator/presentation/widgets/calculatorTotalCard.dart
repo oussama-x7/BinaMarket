@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:binamarket/core/theme/colors.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class CalculatorTotalCard extends StatelessWidget {
   final String totalRangeText;
@@ -19,6 +20,7 @@ class CalculatorTotalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -40,8 +42,8 @@ class CalculatorTotalCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             child: Stack(
               children: [
-                Positioned(
-                  right: 0,
+                PositionedDirectional(
+                  end: 0,
                   top: 0,
                   bottom: 0,
                   width: 112,
@@ -63,7 +65,7 @@ class CalculatorTotalCard extends StatelessWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              'ESTIMATED MATERIALS BUDGET',
+                              l10n.calcEstimatedBudget,
                               style: textTheme.labelSmall?.copyWith(
                                 color: AppColors.muted,
                                 fontWeight: FontWeight.w700,
@@ -82,7 +84,7 @@ class CalculatorTotalCard extends StatelessWidget {
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
-                              'Algerian Dinar',
+                              l10n.calcAlgerianDinar,
                               style: textTheme.labelSmall?.copyWith(
                                 color: const Color(0xFF2C1600),
                                 fontWeight: FontWeight.w700,
@@ -108,7 +110,7 @@ class CalculatorTotalCard extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'DA',
+                            l10n.currencyDa,
                             style: textTheme.titleMedium?.copyWith(
                               color: AppColors.onSurface,
                               fontWeight: FontWeight.w600,
@@ -130,7 +132,7 @@ class CalculatorTotalCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Represents ~42% of estimated structural work cost for this building size.',
+                        l10n.calcStructuralRatioNote,
                         style: textTheme.bodySmall?.copyWith(
                           color: AppColors.muted,
                         ),
@@ -161,7 +163,7 @@ class CalculatorTotalCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Indicative estimate based on average DZD market rates. It does not replace a formal assessment by a civil engineer or an approved engineering office (DPA).',
+                  l10n.calcDisclaimer,
                   style: textTheme.bodySmall?.copyWith(
                     color: AppColors.muted,
                     height: 1.4,
@@ -183,7 +185,7 @@ class CalculatorTotalCard extends StatelessWidget {
               size: 20,
             ),
             label: Text(
-              isSaved ? 'Estimate Saved!' : 'Save to Project',
+              isSaved ? l10n.calcSavedButton : l10n.calcSaveToProject,
               style: textTheme.labelLarge?.copyWith(
                 color: AppColors.primary,
                 fontWeight: FontWeight.w600,
@@ -215,7 +217,7 @@ class CalculatorTotalCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'View Offers',
+                  l10n.calcViewOffers,
                   style: textTheme.labelLarge?.copyWith(
                     color: AppColors.casbah,
                     fontWeight: FontWeight.w600,

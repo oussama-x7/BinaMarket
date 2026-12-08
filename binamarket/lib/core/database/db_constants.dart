@@ -44,6 +44,9 @@ abstract final class UserCols {
   static const email = 'email';
   static const phone = 'phone';
   static const wilayaCode = 'wilaya_code';
+  static const communeId = 'commune_id';
+  static const address = 'address';
+  static const profileImagePath = 'profile_image_path';
   static const createdAt = 'created_at';
 }
 
@@ -194,6 +197,13 @@ abstract final class NotificationCols {
   static const userId = 'user_id';
   static const title = 'title';
   static const body = 'body';
+  static const type = 'type';
   static const isRead = 'is_read';
   static const createdAt = 'created_at';
+}
+
+abstract final class NotificationTypes {
+  static const experts = 'experts';
+  static const site = 'site';
+  static const quotesOrders = 'quotes_orders';
 }

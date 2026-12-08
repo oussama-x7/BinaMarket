@@ -5,6 +5,8 @@ import 'package:binamarket/features/store/data/models/supplier_model.dart';
 
 enum MarketplaceStatus { initial, loading, success, failure }
 
+enum MarketplaceErrorCode { none, unexpected }
+
 class MarketplaceState extends Equatable {
   final MarketplaceStatus status;
   final List<StoreProductModel> allProducts;
@@ -19,7 +21,8 @@ class MarketplaceState extends Equatable {
   final double minPrice;
   final double maxPrice;
   final int externalFilterVersion;
-  final String? errorMessage;
+  final MarketplaceErrorCode errorCode;
+  final String? debugError;
 
   const MarketplaceState({
     this.status = MarketplaceStatus.initial,
@@ -35,7 +38,8 @@ class MarketplaceState extends Equatable {
     this.minPrice = 0,
     this.maxPrice = 200000,
     this.externalFilterVersion = 0,
-    this.errorMessage,
+    this.errorCode = MarketplaceErrorCode.none,
+    this.debugError,
   });
 
   int get activeFilterCount {
@@ -99,7 +103,8 @@ class MarketplaceState extends Equatable {
     double? minPrice,
     double? maxPrice,
     int? externalFilterVersion,
-    String? errorMessage,
+    MarketplaceErrorCode? errorCode,
+    String? debugError,
     bool clearError = false,
   }) {
     return MarketplaceState(
@@ -119,7 +124,8 @@ class MarketplaceState extends Equatable {
       maxPrice: maxPrice ?? this.maxPrice,
       externalFilterVersion:
           externalFilterVersion ?? this.externalFilterVersion,
-      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      errorCode: clearError ? MarketplaceErrorCode.none : (errorCode ?? this.errorCode),
+      debugError: clearError ? null : (debugError ?? this.debugError),
     );
   }
 
@@ -138,6 +144,7 @@ class MarketplaceState extends Equatable {
         minPrice,
         maxPrice,
         externalFilterVersion,
-        errorMessage,
+        errorCode,
+        debugError,
       ];
 }

@@ -1,5 +1,12 @@
-import 'package:flutter/material.dart';
+import 'dart:io';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'package:binamarket/core/constants/algeria_wilayas.dart';
+import 'package:binamarket/core/localization/locale_cubit.dart';
+import 'package:binamarket/features/profile/logic/profile_cubit.dart';
+import 'package:binamarket/features/profile/logic/profile_state.dart';
 import 'package:binamarket/features/profile/presentation/screens/informationPersonal.dart';
 import 'package:binamarket/core/theme/colors.dart';
 import 'package:binamarket/features/profile/logic/ProfileScreenLogic.dart';
@@ -8,6 +15,7 @@ import 'package:binamarket/features/profile/presentation/widgets/profileHeader.d
 import 'package:binamarket/features/profile/presentation/widgets/settingsRow.dart';
 import 'package:binamarket/features/profile/presentation/widgets/settingsSection.dart';
 import 'package:binamarket/features/profile/presentation/widgets/wilayaPickerSheet.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class ProfileScreen extends StatefulWidget {
   final String initialFullName;
@@ -52,6 +60,10 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  static final Map<int, String> _wilayaLabelByCode = {
+    for (final w in algeriaWilayas) int.parse(w.code): w.displayLabel,
+  };
+
   late final ProfileScreenLogic _logic;
 
   @override
@@ -72,64 +84,64 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.dispose();
   }
 
+  String _initialsFor(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.isEmpty || parts.first.isEmpty) return 'BM';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  String _languageSubtitle(String code) {
+    return switch (code) {
+      'fr' => 'Français (Algérie)',
+      'ar' => 'العربية (الجزائر)',
+      _ => 'English',
+    };
+  }
+
   void _openLanguageSheet() {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => Languagebottomsheet(
-        currentLanguage: _logic.selectedLanguage,
-        onLanguageChanged: _logic.setLanguage,
-      ),
+      builder: (_) => const Languagebottomsheet(),
     );
   }
 
   Future<void> _openPersonalInfo() async {
     _logic.onEditProfile();
-    final result = await Navigator.push<Map<String, dynamic>>(
+    await Navigator.push<void>(
       context,
       MaterialPageRoute(
-        builder: (_) => InformationPersonalScreen(
-          initialFullName: _logic.fullName,
-          initialPhone: _logic.phone,
-          initialEmail: _logic.email,
-          initialAddress: _logic.address,
-          initialWilayaLabel: _logic.selectedWilaya,
-          initialCommune: _logic.commune,
-          initialProfileImage: _logic.profileImage,
-        ),
+        builder: (_) => const InformationPersonalScreen(),
       ),
     );
-    if (result != null) {
-      _logic.updateProfile(
-        fullName: result['fullName'] as String,
-        phone: result['phone'] as String,
-        email: result['email'] as String,
-        address: result['address'] as String,
-        wilayaLabel: result['wilaya'] as String,
-        commune: result['commune'] as String,
-        profileImage: result['profileImage'],
-      );
-      widget.onProfileUpdated?.call(
-        fullName: result['fullName'] as String,
-        phone: result['phone'] as String,
-        email: result['email'] as String,
-        address: result['address'] as String,
-        wilayaLabel: result['wilaya'] as String,
-        commune: result['commune'] as String,
-        profileImage: result['profileImage'],
-      );
-    }
   }
 
-  void _openWilayaPicker() {
+  void _openWilayaPicker(ProfileState profileState) {
+    final user = profileState.user;
+    final currentLabel =
+        _wilayaLabelByCode[user?.wilayaCode] ?? widget.initialWilaya;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => WilayaPickerSheet(
-        currentWilayaLabel: _logic.selectedWilaya,
-        onWilayaSelected: _logic.setWilaya,
+        currentWilayaLabel: currentLabel,
+        onWilayaSelected: (label) {
+          final codeStr = label.split(' - ').first.trim();
+          final parsedCode = int.tryParse(codeStr);
+          if (user != null) {
+            context.read<ProfileCubit>().updateProfile(
+                  name: user.name,
+                  email: user.email ?? '',
+                  phone: user.phone ?? '',
+                  wilayaCode: parsedCode,
+                  address: user.address,
+                  profileImagePath: user.profileImagePath,
+                );
+          }
+        },
       ),
     );
   }
@@ -137,25 +149,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
+    final activeLangCode = context.watch<LocaleCubit>().state.languageCode;
 
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
-        child: ListenableBuilder(
-          listenable: _logic,
-          builder: (context, _) {
+        child: BlocBuilder<ProfileCubit, ProfileState>(
+          buildWhen: (prev, curr) =>
+              prev.user != curr.user ||
+              prev.notificationsEnabled != curr.notificationsEnabled ||
+              prev.communeName != curr.communeName,
+          builder: (context, profileState) {
+            final user = profileState.user;
+            final fullName = user?.name ?? widget.initialFullName;
+            final phone = user?.phone ?? widget.initialPhone;
+            final wilayaLabel =
+                _wilayaLabelByCode[user?.wilayaCode] ?? widget.initialWilaya;
+            final profileImage = (user?.profileImagePath != null &&
+                    user!.profileImagePath!.isNotEmpty)
+                ? File(user.profileImagePath!)
+                : null;
+
             return SingleChildScrollView(
               padding: const EdgeInsets.only(bottom: 32),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ProfileHeader(
-                    intials: _logic.initials,
-                    fullName: _logic.fullName,
-                    phone: _logic.phone,
-                    location: _logic.selectedWilaya,
-                    memberType: 'Individual Member',
-                    profileImage: _logic.profileImage,
+                    intials: _initialsFor(fullName),
+                    fullName: fullName,
+                    phone: phone,
+                    location: wilayaLabel,
+                    memberType: l10n.profileMemberType,
+                    profileImage: profileImage,
                     onEditProfile: _openPersonalInfo,
                   ),
                   const SizedBox(height: 24),
@@ -166,15 +193,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         SettingsSection(
-                          title: 'Projects & Construction',
+                          title: l10n.profileProjectsSection,
                           trailing: _buildBadge(
                             textTheme,
-                            '${widget.activeProjectsCount} active',
+                            l10n.profileActiveCount(widget.activeProjectsCount),
                           ),
                           children: [
                             SettingsRow(
                               icon: Icons.foundation,
-                              title: 'My Projects',
+                              title: l10n.profileMyProjects,
                               subtitle: widget.activeProjectSummary,
                               trailing: _chevron,
                               onTap: widget.onMyProjects ?? _logic.onMyProjects,
@@ -184,7 +211,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               icon: Icons.add_circle,
                               iconColor: AppColors.primary,
                               iconBgcolor: const Color(0xFFD5E3FF),
-                              title: '+ New Construction Project',
+                              title: l10n.profileNewProject,
                               titleColor: AppColors.primary,
                               onTap: widget.onNewProject ?? _logic.onNewProject,
                             ),
@@ -192,8 +219,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             SettingsRow(
                               icon: Icons.receipt_long,
                               iconColor: AppColors.ochre,
-                              title: 'Quotes & Market Orders',
-                              subtitle: '2 scheduled deliveries',
+                              title: l10n.profileQuotesOrders,
+                              subtitle: l10n.profileScheduledDeliveries,
                               subtitleColor: AppColors.ochre,
                               subtitleWeight: FontWeight.w500,
                               trailing: _chevron,
@@ -220,12 +247,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
 
                         SettingsSection(
-                          title: 'App Preferences',
+                          title: l10n.profileAppPreferences,
                           children: [
                             SettingsRow(
                               icon: Icons.translate,
-                              title: 'Language',
-                              subtitle: _logic.languageSubtitle,
+                              title: l10n.profileLanguage,
+                              subtitle: _languageSubtitle(activeLangCode),
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -239,7 +266,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: Text(
-                                      _logic.languageCodeBadge,
+                                      activeLangCode.toUpperCase(),
                                       style: textTheme.labelSmall?.copyWith(
                                         color: const Color(0xFF360F00),
                                         fontWeight: FontWeight.w700,
@@ -260,20 +287,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                             SettingsRow(
                               icon: Icons.map,
-                              title: 'Default Wilaya',
-                              subtitle: _logic.selectedWilaya,
+                              title: l10n.profileDefaultWilaya,
+                              subtitle: wilayaLabel,
                               trailing: _chevron,
-                              onTap: _openWilayaPicker,
+                              onTap: () => _openWilayaPicker(profileState),
                             ),
 
                             SettingsRow(
                               icon: Icons.notifications_active,
-                              title: 'Construction Notification',
-                              subtitle: 'Delivery reminders & budget alerts',
+                              title: l10n.profileNotificationsTitle,
+                              subtitle: l10n.profileNotificationsSub,
                               showDivider: false,
                               trailing: Switch(
-                                value: _logic.notificationsEnabled,
-                                onChanged: _logic.toggleNotifications,
+                                value: profileState.notificationsEnabled,
+                                onChanged: (v) => context
+                                    .read<ProfileCubit>()
+                                    .toggleNotifications(v),
                                 activeThumbColor: AppColors.white,
                                 activeTrackColor: AppColors.casbah,
                               ),
@@ -284,20 +313,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const SizedBox(height: 24),
 
                         SettingsSection(
-                          title: 'Support & legal',
+                          title: l10n.profileSupportSection,
                           children: [
                             SettingsRow(
                               icon: Icons.support_agent,
-                              title: 'Help & Technical Support',
-                              subtitle: 'Construction FAQ , direct contact',
+                              title: l10n.profileHelpSupport,
+                              subtitle: l10n.profileHelpSupportSub,
                               trailing: _chevron,
                               onTap: _logic.onSupport,
                             ),
 
                             SettingsRow(
                               icon: Icons.info,
-                              title: 'About BinaaMarket',
-                              subtitle: 'Version 1.00.0 • Made for Algeria ',
+                              title: l10n.profileAbout,
+                              subtitle: l10n.profileAboutSub,
                               trailing: _chevron,
                               showDivider: false,
                               onTap: _logic.onAbout,
@@ -313,7 +342,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             onPressed: widget.onLogout ?? _logic.onLogout,
                             icon: const Icon(Icons.logout, size: 20),
                             label: Text(
-                              'Sign Out',
+                              l10n.profileSignOut,
                               style: textTheme.labelLarge?.copyWith(
                                 color: const Color(0xFF93000A),
                                 fontWeight: FontWeight.w600,
@@ -368,7 +397,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             const SizedBox(height: 8),
 
                             Text(
-                              'BinaaMarket • Building Algeria with confidence',
+                              l10n.profileFooter,
                               textAlign: TextAlign.center,
                               style: textTheme.labelSmall?.copyWith(
                                 color: AppColors.muted,

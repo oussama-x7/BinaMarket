@@ -6,6 +6,15 @@ import 'package:binamarket/features/delivery/data/repositories/delivery_reposito
 
 enum OrdersStatus { initial, loading, success, failure }
 
+enum OrdersErrorCode {
+  none,
+  invalidQuantity,
+  noProjectSelected,
+  emptyOrder,
+  deliveryUnavailable,
+  unexpected,
+}
+
 class OrdersState extends Equatable {
   final OrdersStatus status;
   final int? projectId;
@@ -20,7 +29,8 @@ class OrdersState extends Equatable {
   final bool wilayaDeliveryAvailable;
   final double wilayaDeliveryFee;
   final int? lastPlacedOrderId;
-  final String? errorMessage;
+  final OrdersErrorCode errorCode;
+  final String? debugError;
 
   const OrdersState({
     this.status = OrdersStatus.initial,
@@ -36,7 +46,8 @@ class OrdersState extends Equatable {
     this.wilayaDeliveryAvailable = true,
     this.wilayaDeliveryFee = 24000.0,
     this.lastPlacedOrderId,
-    this.errorMessage,
+    this.errorCode = OrdersErrorCode.none,
+    this.debugError,
   });
 
   bool get isEmpty => items.isEmpty;
@@ -72,7 +83,8 @@ class OrdersState extends Equatable {
     double? wilayaDeliveryFee,
     int? lastPlacedOrderId,
     bool clearLastPlacedOrderId = false,
-    String? errorMessage,
+    OrdersErrorCode? errorCode,
+    String? debugError,
     bool clearError = false,
   }) {
     return OrdersState(
@@ -94,7 +106,8 @@ class OrdersState extends Equatable {
       lastPlacedOrderId: clearLastPlacedOrderId
           ? null
           : (lastPlacedOrderId ?? this.lastPlacedOrderId),
-      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      errorCode: clearError ? OrdersErrorCode.none : (errorCode ?? this.errorCode),
+      debugError: clearError ? null : (debugError ?? this.debugError),
     );
   }
 
@@ -113,6 +126,7 @@ class OrdersState extends Equatable {
         wilayaDeliveryAvailable,
         wilayaDeliveryFee,
         lastPlacedOrderId,
-        errorMessage,
+        errorCode,
+        debugError,
       ];
 }

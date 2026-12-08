@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:binamarket/core/constants/algeria_wilayas.dart';
 import 'package:binamarket/core/theme/colors.dart';
 import 'package:binamarket/features/auth/logic/loginScreenLogic.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class LoginScreen extends StatefulWidget {
   final bool startOnRegister;
@@ -59,6 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       backgroundColor: AppColors.plaster,
@@ -73,7 +75,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   // Back button row
                   Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: IconButton(
                       onPressed: () => Navigator.maybePop(context),
                       icon: const Icon(
@@ -104,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'BinaMarket',
+                    l10n.appTitle,
                     textAlign: TextAlign.center,
                     style: textTheme.headlineLarge?.copyWith(
                       color: AppColors.onSurface,
@@ -113,7 +115,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Your construction site with peace of mind',
+                    l10n.loginSubtitle,
                     textAlign: TextAlign.center,
                     style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
                   ),
@@ -132,14 +134,14 @@ class _LoginScreenState extends State<LoginScreen> {
                           textTheme,
                           selected: _logic.isLoginTab,
                           icon: Icons.login,
-                          label: 'Sign In',
+                          label: l10n.loginTabSignIn,
                           onTap: () => _logic.switchTab(true),
                         ),
                         _tabButton(
                           textTheme,
                           selected: !_logic.isLoginTab,
                           icon: Icons.person_add,
-                          label: 'Create Account',
+                          label: l10n.loginTabCreateAccount,
                           onTap: () => _logic.switchTab(false),
                         ),
                       ],
@@ -148,14 +150,14 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 20),
 
                   if (_logic.isLoginTab)
-                    _buildLoginPanel(textTheme)
+                    _buildLoginPanel(textTheme, l10n)
                   else
-                    _buildRegisterPanel(textTheme),
+                    _buildRegisterPanel(textTheme, l10n),
 
                   const SizedBox(height: 20),
                   Center(
                     child: Text(
-                      'BinaMarket • Built for Algeria\'s builders',
+                      l10n.loginFooter,
                       style: textTheme.labelMedium?.copyWith(
                         color: AppColors.muted,
                       ),
@@ -218,7 +220,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildLoginPanel(TextTheme textTheme) {
+  Widget _buildLoginPanel(TextTheme textTheme, AppLocalizations l10n) {
     return Form(
       key: _logic.loginFormKey,
       child: Column(
@@ -234,7 +236,7 @@ class _LoginScreenState extends State<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Phone or Email',
+                  l10n.loginPhoneOrEmail,
                   style: textTheme.labelMedium?.copyWith(
                     color: AppColors.onSurface,
                     fontWeight: FontWeight.w600,
@@ -244,25 +246,25 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextFormField(
                   controller: _logic.loginIdentifierController,
                   decoration: _inputDecoration(
-                    hint: '0550 12 34 56 or name@domain.dz',
+                    hint: l10n.loginPhoneOrEmailHint,
                     icon: Icons.alternate_email,
                   ),
                   validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Required' : null,
+                      (v == null || v.trim().isEmpty) ? l10n.loginRequired : null,
                 ),
                 const SizedBox(height: 14),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Password',
+                      l10n.loginPassword,
                       style: textTheme.labelMedium?.copyWith(
                         color: AppColors.onSurface,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(
-                      'Forgot password?',
+                      l10n.loginForgotPassword,
                       style: textTheme.labelSmall?.copyWith(
                         color: AppColors.primary,
                       ),
@@ -288,7 +290,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   validator: (v) => (v == null || v.length < 6)
-                      ? 'Minimum 6 characters'
+                      ? l10n.loginMin6Chars
                       : null,
                 ),
               ],
@@ -300,7 +302,7 @@ class _LoginScreenState extends State<LoginScreen> {
             child: FilledButton.icon(
               onPressed: _onLogin,
               icon: const Icon(Icons.arrow_forward, size: 18),
-              label: const Text('Sign In'),
+              label: Text(l10n.loginTabSignIn),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.terracotta,
                 foregroundColor: AppColors.white,
@@ -325,7 +327,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Direct access to your site quotes, material orders, and negotiated contractor rates.',
+                    l10n.loginDirectAccessInfo,
                     style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
                   ),
                 ),
@@ -337,8 +339,13 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildRegisterPanel(TextTheme textTheme) {
+  Widget _buildRegisterPanel(TextTheme textTheme, AppLocalizations l10n) {
     final strength = _logic.passwordStrengthLevel;
+    final strengthLabel = switch (strength) {
+      1 => l10n.loginStrengthWeak,
+      2 => l10n.loginStrengthMedium,
+      _ => l10n.loginStrengthStrong,
+    };
     return Form(
       key: _logic.registerFormKey,
       child: Column(
@@ -354,7 +361,7 @@ class _LoginScreenState extends State<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Full Name',
+                  l10n.loginFullName,
                   style: textTheme.labelMedium?.copyWith(
                     color: AppColors.onSurface,
                     fontWeight: FontWeight.w600,
@@ -368,11 +375,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     icon: Icons.person_outline,
                   ),
                   validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Required' : null,
+                      (v == null || v.trim().isEmpty) ? l10n.loginRequired : null,
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'Phone or Email',
+                  l10n.loginPhoneOrEmail,
                   style: textTheme.labelMedium?.copyWith(
                     color: AppColors.onSurface,
                     fontWeight: FontWeight.w600,
@@ -382,15 +389,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextFormField(
                   controller: _logic.regContactController,
                   decoration: _inputDecoration(
-                    hint: '0550 12 34 56 or name@domain.dz',
+                    hint: l10n.loginPhoneOrEmailHint,
                     icon: Icons.phone_android,
                   ),
                   validator: (v) =>
-                      (v == null || v.trim().length < 6) ? 'Invalid contact' : null,
+                      (v == null || v.trim().length < 6) ? l10n.loginInvalidContact : null,
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'Password',
+                  l10n.loginPassword,
                   style: textTheme.labelMedium?.copyWith(
                     color: AppColors.onSurface,
                     fontWeight: FontWeight.w600,
@@ -401,7 +408,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   controller: _logic.regPasswordController,
                   obscureText: _logic.obscureRegPassword,
                   decoration: _inputDecoration(
-                    hint: '8 characters min.',
+                    hint: l10n.loginPasswordMin8Hint,
                     icon: Icons.shield_outlined,
                     suffix: IconButton(
                       onPressed: _logic.toggleRegPassword,
@@ -415,7 +422,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   validator: (v) => (v == null || v.length < 6)
-                      ? 'Minimum 6 characters'
+                      ? l10n.loginMin6Chars
                       : null,
                 ),
                 const SizedBox(height: 8),
@@ -461,13 +468,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Security level',
+                      l10n.loginSecurityLevel,
                       style: textTheme.labelSmall?.copyWith(
                         color: AppColors.muted,
                       ),
                     ),
                     Text(
-                      _logic.passwordStrengthLabel,
+                      strengthLabel,
                       style: textTheme.labelSmall?.copyWith(
                         color: strength >= 3
                             ? AppColors.olive
@@ -487,7 +494,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         initialValue: _logic.selectedWilaya,
                         isExpanded: true,
                         decoration: _inputDecoration(
-                          hint: 'Wilaya',
+                          hint: l10n.loginWilayaHint,
                           icon: Icons.location_on_outlined,
                         ),
                         items: algeriaWilayas
@@ -516,7 +523,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             : null,
                         isExpanded: true,
                         decoration: _inputDecoration(
-                          hint: 'Commune',
+                          hint: l10n.loginCommuneHint,
                           icon: Icons.apartment,
                         ),
                         items: _logic.communesForSelectedWilaya
@@ -551,7 +558,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Exact street address is never required.',
+                          l10n.loginExactAddressInfo,
                           style: textTheme.bodySmall?.copyWith(
                             color: AppColors.muted,
                           ),
@@ -569,7 +576,7 @@ class _LoginScreenState extends State<LoginScreen> {
             child: FilledButton.icon(
               onPressed: _onRegister,
               icon: const Icon(Icons.check_circle, size: 18),
-              label: const Text('Create My Account'),
+              label: Text(l10n.loginCreateMyAccount),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.terracotta,
                 foregroundColor: AppColors.white,

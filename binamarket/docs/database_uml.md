@@ -55,6 +55,9 @@ erDiagram
         TEXT email
         TEXT phone
         INTEGER wilaya_code FK
+        INTEGER commune_id FK
+        TEXT address
+        TEXT profile_image_path
         TEXT created_at
     }
 
@@ -205,6 +208,7 @@ erDiagram
         INTEGER user_id FK
         TEXT title
         TEXT body
+        TEXT type
         INTEGER is_read
         TEXT created_at
     }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:binamarket/core/theme/colors.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class StitchBottomNavBar extends StatelessWidget {
   final int currentIndex;
@@ -12,16 +13,16 @@ class StitchBottomNavBar extends StatelessWidget {
     required this.onTap,
   });
 
-  static const _tabs = [
-    (Icons.architecture_outlined, Icons.architecture, 'Project'),
-    (Icons.storefront_outlined, Icons.storefront, 'Market'),
-    (Icons.star_outline, Icons.star, 'Premium'),
-    (Icons.person_outline, Icons.person, 'Profile'),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
+    final tabs = [
+      (Icons.architecture_outlined, Icons.architecture, l10n.navProject),
+      (Icons.storefront_outlined, Icons.storefront, l10n.navMarket),
+      (Icons.star_outline, Icons.star, l10n.navPremium),
+      (Icons.person_outline, Icons.person, l10n.navProfile),
+    ];
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -39,8 +40,8 @@ class StitchBottomNavBar extends StatelessWidget {
         child: SizedBox(
           height: 64,
           child: Row(
-            children: List.generate(_tabs.length, (i) {
-              final (icon, activeIcon, label) = _tabs[i];
+            children: List.generate(tabs.length, (i) {
+              final (icon, activeIcon, label) = tabs[i];
               final isSelected = i == currentIndex;
 
               return Expanded(

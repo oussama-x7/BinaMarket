@@ -4,6 +4,17 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:binamarket/core/theme/colors.dart';
 
 abstract final class AppTheme {
+  static const List<String> _arabicFallback = [
+    'Noto Sans Arabic',
+    'Cairo',
+    'Tahoma',
+    'Arial',
+    'sans-serif',
+  ];
+
+  static TextStyle? _withFallback(TextStyle? style) =>
+      style?.copyWith(fontFamilyFallback: _arabicFallback);
+
   static ThemeData light() {
     final headline = GoogleFonts.outfitTextTheme();
     final body = GoogleFonts.hankenGroteskTextTheme();
@@ -23,32 +34,33 @@ abstract final class AppTheme {
         error: AppColors.brick,
       ),
       textTheme: TextTheme(
-        displayLarge: headline.displayLarge,
-        displayMedium: headline.displayMedium,
-        displaySmall: headline.displaySmall,
-        headlineLarge: headline.headlineLarge?.copyWith(
+        displayLarge: _withFallback(headline.displayLarge),
+        displayMedium: _withFallback(headline.displayMedium),
+        displaySmall: _withFallback(headline.displaySmall),
+        headlineLarge: _withFallback(headline.headlineLarge)?.copyWith(
           fontWeight: FontWeight.w700,
           color: AppColors.onSurface,
         ),
-        headlineMedium: headline.headlineMedium?.copyWith(
+        headlineMedium: _withFallback(headline.headlineMedium)?.copyWith(
           fontWeight: FontWeight.w600,
           color: AppColors.onSurface,
         ),
-        headlineSmall: headline.headlineSmall?.copyWith(
+        headlineSmall: _withFallback(headline.headlineSmall)?.copyWith(
           fontWeight: FontWeight.w600,
           color: AppColors.onSurface,
         ),
-        titleLarge: headline.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-        titleMedium: headline.titleMedium?.copyWith(
+        titleLarge: _withFallback(headline.titleLarge)
+            ?.copyWith(fontWeight: FontWeight.w600),
+        titleMedium: _withFallback(headline.titleMedium)?.copyWith(
           fontWeight: FontWeight.w500,
         ),
-        titleSmall: headline.titleSmall,
-        bodyLarge: body.bodyLarge,
-        bodyMedium: body.bodyMedium,
-        bodySmall: body.bodySmall,
-        labelLarge: body.labelLarge,
-        labelMedium: body.labelMedium,
-        labelSmall: body.labelSmall,
+        titleSmall: _withFallback(headline.titleSmall),
+        bodyLarge: _withFallback(body.bodyLarge),
+        bodyMedium: _withFallback(body.bodyMedium),
+        bodySmall: _withFallback(body.bodySmall),
+        labelLarge: _withFallback(body.labelLarge),
+        labelMedium: _withFallback(body.labelMedium),
+        labelSmall: _withFallback(body.labelSmall),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.plaster,

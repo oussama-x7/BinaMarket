@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -51,10 +52,12 @@ class ProjectsCubit extends Cubit<ProjectsState> {
         clearSelectedProjectId: resolvedId == null,
       ));
     } catch (e) {
+      debugPrint('ProjectsCubit.init failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: ProjectsStatus.failure,
-        errorMessage: 'Failed to load projects: $e',
+        errorCode: ProjectsErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }
@@ -81,10 +84,12 @@ class ProjectsCubit extends Cubit<ProjectsState> {
         clearSelectedProjectId: resolvedId == null,
       ));
     } catch (e) {
+      debugPrint('ProjectsCubit.refreshProjects failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: ProjectsStatus.failure,
-        errorMessage: 'Failed to refresh projects: $e',
+        errorCode: ProjectsErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }
@@ -145,10 +150,12 @@ class ProjectsCubit extends Cubit<ProjectsState> {
         lastCreatedProjectId: createdId,
       ));
     } catch (e) {
+      debugPrint('ProjectsCubit.createProject failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: ProjectsStatus.failure,
-        errorMessage: 'Failed to create project: $e',
+        errorCode: ProjectsErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }
@@ -193,10 +200,12 @@ class ProjectsCubit extends Cubit<ProjectsState> {
         clearSelectedProjectId: nextSelectedId == null,
       ));
     } catch (e) {
+      debugPrint('ProjectsCubit.deleteProject failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: ProjectsStatus.failure,
-        errorMessage: 'Failed to delete project: $e',
+        errorCode: ProjectsErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }

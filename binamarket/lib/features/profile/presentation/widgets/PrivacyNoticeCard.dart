@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:binamarket/core/theme/colors.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class PrivacyNoticeCard extends StatelessWidget {
   const PrivacyNoticeCard({super.key});
@@ -36,7 +37,7 @@ class PrivacyNoticeCard extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Your details are strictly protected. They are only shared with material depots and contractors you explicitly approve on a quote.',
+              AppLocalizations.of(context).personalInfoPrivacyNotice,
               style: textTheme.bodySmall?.copyWith(
                 color: AppColors.muted,
                 height: 1.45,

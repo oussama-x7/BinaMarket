@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:binamarket/core/theme/colors.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class MaterialEstimateCard extends StatelessWidget {
   final IconData icon;
@@ -147,7 +148,7 @@ class MaterialEstimateCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'View Offers',
+                        AppLocalizations.of(context).calcViewOffers,
                         style: textTheme.labelMedium?.copyWith(
                           color: AppColors.casbah,
                           fontWeight: FontWeight.w600,

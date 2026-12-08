@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:binamarket/core/localization/display_labels.dart';
 import 'package:binamarket/core/theme/colors.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class StoreFilterSheet extends StatefulWidget {
   final RangeValues initialPriceRange;
@@ -44,19 +46,10 @@ class _StoreFilterSheetState extends State<StoreFilterSheet> {
     _verifiedOnly = widget.initialVerifiedOnly;
   }
 
-  String _formatDa(int value) {
-    final s = value.toString();
-    final buf = StringBuffer();
-    for (int i = 0; i < s.length; i++) {
-      if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
-      buf.write(s[i]);
-    }
-    return buf.toString();
-  }
-
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       decoration: const BoxDecoration(
@@ -87,7 +80,7 @@ class _StoreFilterSheetState extends State<StoreFilterSheet> {
                   const Icon(Icons.tune, color: AppColors.casbah, size: 22),
                   const SizedBox(width: 8),
                   Text(
-                    'Filter Materials',
+                    l10n.storeFilterTitle,
                     style: textTheme.headlineMedium?.copyWith(
                       fontSize: 20,
                       color: AppColors.onSurface,
@@ -101,7 +94,7 @@ class _StoreFilterSheetState extends State<StoreFilterSheet> {
                   Navigator.pop(context);
                 },
                 icon: const Icon(Icons.restart_alt, size: 18),
-                label: const Text('Reset'),
+                label: Text(l10n.storeReset),
               ),
             ],
           ),
@@ -112,14 +105,17 @@ class _StoreFilterSheetState extends State<StoreFilterSheet> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Price Range (DA)',
+                l10n.storePriceRangeLabel,
                 style: textTheme.titleMedium?.copyWith(
                   color: AppColors.onSurface,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               Text(
-                '${_formatDa(_priceRange.start.round())} to ${_formatDa(_priceRange.end.round())} DA',
+                l10n.storePriceRangeValue(
+                  DisplayLabels.formatNumber(context, _priceRange.start.round()),
+                  DisplayLabels.formatNumber(context, _priceRange.end.round()),
+                ),
                 style: textTheme.labelSmall?.copyWith(
                   color: const Color(0xFF825422),
                   fontWeight: FontWeight.w700,
@@ -144,8 +140,8 @@ class _StoreFilterSheetState extends State<StoreFilterSheet> {
             textTheme,
             icon: Icons.check_box,
             iconColor: const Color(0xFF825422),
-            title: 'In Stock Only',
-            subtitle: 'Immediate availability at depot',
+            title: l10n.storeFilterInStockTitle,
+            subtitle: l10n.storeFilterInStockSub,
             value: _inStockOnly,
             onChanged: (v) => setState(() => _inStockOnly = v),
           ),
@@ -153,8 +149,8 @@ class _StoreFilterSheetState extends State<StoreFilterSheet> {
             textTheme,
             icon: Icons.local_shipping,
             iconColor: AppColors.casbah,
-            title: 'Delivery to My Wilaya',
-            subtitle: 'Boumerdès (35) and nearby communes',
+            title: l10n.storeFilterDeliveryTitle,
+            subtitle: l10n.storeFilterDeliverySub,
             value: _deliveryToWilaya,
             onChanged: (v) => setState(() => _deliveryToWilaya = v),
           ),
@@ -162,8 +158,8 @@ class _StoreFilterSheetState extends State<StoreFilterSheet> {
             textTheme,
             icon: Icons.verified_user,
             iconColor: AppColors.primary,
-            title: 'Verified Suppliers',
-            subtitle: 'Commercial register & quality certified',
+            title: l10n.storeFilterVerifiedTitle,
+            subtitle: l10n.storeFilterVerifiedSub,
             value: _verifiedOnly,
             onChanged: (v) => setState(() => _verifiedOnly = v),
           ),
@@ -183,7 +179,7 @@ class _StoreFilterSheetState extends State<StoreFilterSheet> {
               },
               icon: const Icon(Icons.arrow_forward, size: 18),
               label: Text(
-                'Apply Filters',
+                l10n.storeApplyFilters,
                 style: textTheme.labelLarge?.copyWith(
                   color: AppColors.white,
                   fontWeight: FontWeight.w600,

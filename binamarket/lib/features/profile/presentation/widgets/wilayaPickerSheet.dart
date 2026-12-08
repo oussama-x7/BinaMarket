@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'package:binamarket/core/constants/algeria_wilayas.dart';
 import 'package:binamarket/core/theme/colors.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class WilayaPickerSheet extends StatefulWidget {
   final String currentWilayaLabel;
@@ -77,6 +78,7 @@ class _WilayaPickerSheetState extends State<WilayaPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final filtered = _filtredWilayas;
 
     return Container(
@@ -111,14 +113,14 @@ class _WilayaPickerSheetState extends State<WilayaPickerSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Select Default Wilaya',
+                        l10n.wilayaPickerTitle,
                         style: textTheme.headlineMedium?.copyWith(
                           fontSize: 20,
                           color: AppColors.onSurface,
                         ),
                       ),
                       Text(
-                        'Tap on the map or choose from the list',
+                        l10n.wilayaPickerSubtitle,
                         style: textTheme.bodySmall?.copyWith(
                           color: AppColors.muted,
                         ),
@@ -213,7 +215,7 @@ class _WilayaPickerSheetState extends State<WilayaPickerSheet> {
                 controller: _searchController,
                 onChanged: (value) => setState(() => _searchQuery = value),
                 decoration: InputDecoration(
-                  hintText: 'Search by name or code (e.g. 43, Mila)...',
+                  hintText: l10n.wilayaPickerSearchHint,
                   prefixIcon: const Icon(Icons.search, color: AppColors.muted),
                   filled: true,
                   fillColor: AppColors.surfaceLow,
@@ -325,7 +327,7 @@ class _WilayaPickerSheetState extends State<WilayaPickerSheet> {
                     shape: const StadiumBorder(),
                   ),
                   child: Text(
-                    'Confirm (${_selectedWilaya.code} - ${_selectedWilaya.name})',
+                    l10n.wilayaPickerConfirm(_selectedWilaya.code, _selectedWilaya.name),
                     style: textTheme.labelLarge?.copyWith(
                       color: AppColors.white,
                       fontWeight: FontWeight.w600,

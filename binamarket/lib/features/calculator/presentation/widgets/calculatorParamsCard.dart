@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'package:binamarket/core/theme/colors.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class CalculatorParamsCard extends StatelessWidget {
   final TextEditingController areaController;
@@ -41,6 +42,7 @@ class CalculatorParamsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       decoration: BoxDecoration(
@@ -58,9 +60,9 @@ class CalculatorParamsCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: Stack(
           children: [
-            Positioned(
+            PositionedDirectional(
               top: -32,
-              right: -32,
+              end: -32,
               child: IgnorePointer(
                 child: Opacity(
                   opacity: 0.06,
@@ -97,7 +99,7 @@ class CalculatorParamsCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'Calculation Parameters',
+                            l10n.calcParamsTitle,
                             style: textTheme.headlineSmall?.copyWith(
                               fontSize: 17,
                               color: AppColors.onSurface,
@@ -112,7 +114,7 @@ class CalculatorParamsCard extends StatelessWidget {
                           size: 20,
                           color: AppColors.muted,
                         ),
-                        tooltip: 'Calculation help',
+                        tooltip: l10n.calcHelpTooltip,
                         visualDensity: VisualDensity.compact,
                       ),
                     ],
@@ -122,8 +124,8 @@ class CalculatorParamsCard extends StatelessWidget {
                   // Input 1: Built Ground Area
                   _buildLabelRow(
                     textTheme,
-                    label: 'Built Ground Area',
-                    tag: 'GROSS AREA',
+                    label: l10n.calcBuiltGroundArea,
+                    tag: l10n.calcGrossArea,
                   ),
                   const SizedBox(height: 6),
                   Container(
@@ -147,12 +149,12 @@ class CalculatorParamsCard extends StatelessWidget {
                           size: 20,
                         ),
                         suffixIcon: Padding(
-                          padding: const EdgeInsets.only(right: 14),
+                          padding: const EdgeInsetsDirectional.only(end: 14),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                'm²',
+                                l10n.unitSqm,
                                 style: textTheme.labelMedium?.copyWith(
                                   color: AppColors.muted,
                                   fontWeight: FontWeight.w700,
@@ -172,8 +174,8 @@ class CalculatorParamsCard extends StatelessWidget {
                   // Input 2: Number of Levels
                   _buildLabelRow(
                     textTheme,
-                    label: 'Number of Levels (Floors)',
-                    tag: 'Structure',
+                    label: l10n.calcNumLevels,
+                    tag: l10n.calcStructureTag,
                     tagColor: const Color(0xFF825422),
                   ),
                   const SizedBox(height: 6),
@@ -192,8 +194,8 @@ class CalculatorParamsCard extends StatelessWidget {
                   // Input 3: Waste & Cutting Margin
                   _buildLabelRow(
                     textTheme,
-                    label: 'Waste & Cutting Margin',
-                    tag: 'Site accuracy',
+                    label: l10n.calcWasteMargin,
+                    tag: l10n.calcSiteAccuracyTag,
                   ),
                   const SizedBox(height: 6),
                   _buildStepper(
@@ -217,7 +219,7 @@ class CalculatorParamsCard extends StatelessWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          'Recommended for Algerian sites: 50% to 70%',
+                          l10n.calcRecommendedMargin,
                           style: textTheme.bodySmall?.copyWith(
                             color: AppColors.muted,
                           ),
@@ -252,7 +254,7 @@ class CalculatorParamsCard extends StatelessWidget {
                                 const Icon(Icons.calculate, size: 20),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'Calculate Needs',
+                                  l10n.calcCalculateNeeds,
                                   style: textTheme.labelLarge?.copyWith(
                                     color: AppColors.white,
                                     fontWeight: FontWeight.w600,

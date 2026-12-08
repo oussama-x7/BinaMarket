@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:binamarket/core/localization/display_labels.dart';
 import 'package:binamarket/core/theme/colors.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class StoreCategoryItem {
   final String id;
@@ -35,6 +37,7 @@ class StoreCategoryGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -43,14 +46,14 @@ class StoreCategoryGrid extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Material Categories',
+              l10n.storeMaterialCategories,
               style: textTheme.titleMedium?.copyWith(
                 color: AppColors.onSurface,
                 fontWeight: FontWeight.w600,
               ),
             ),
             Text(
-              '${categories.length} TRADES',
+              l10n.storeTradesCount(categories.length),
               style: textTheme.labelSmall?.copyWith(
                 color: const Color(0xFF825422),
                 fontWeight: FontWeight.w700,
@@ -110,7 +113,7 @@ class StoreCategoryGrid extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      item.label,
+                      DisplayLabels.storeCategory(context, item.id),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.labelMedium?.copyWith(

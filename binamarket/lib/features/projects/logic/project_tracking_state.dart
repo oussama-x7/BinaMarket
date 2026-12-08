@@ -6,6 +6,8 @@ import 'package:binamarket/features/projects/data/models/projects_model.dart';
 
 enum ProjectTrackingStatus { initial, loading, success, failure }
 
+enum ProjectTrackingErrorCode { none, unexpected }
+
 class ProjectTrackingState extends Equatable {
   final ProjectTrackingStatus status;
   final ProjectModel? project;
@@ -13,7 +15,8 @@ class ProjectTrackingState extends Equatable {
   final List<ProjectExpenseModel> expenses;
   final Map<int?, double> spentByPhase;
   final double remainingBudget;
-  final String? errorMessage;
+  final ProjectTrackingErrorCode errorCode;
+  final String? debugError;
 
   const ProjectTrackingState({
     this.status = ProjectTrackingStatus.initial,
@@ -22,7 +25,8 @@ class ProjectTrackingState extends Equatable {
     this.expenses = const [],
     this.spentByPhase = const {},
     this.remainingBudget = 0.0,
-    this.errorMessage,
+    this.errorCode = ProjectTrackingErrorCode.none,
+    this.debugError,
   });
 
   double get totalBudget => project?.totalBudget ?? 0.0;
@@ -48,7 +52,8 @@ class ProjectTrackingState extends Equatable {
     List<ProjectExpenseModel>? expenses,
     Map<int?, double>? spentByPhase,
     double? remainingBudget,
-    String? errorMessage,
+    ProjectTrackingErrorCode? errorCode,
+    String? debugError,
     bool clearError = false,
   }) {
     return ProjectTrackingState(
@@ -58,7 +63,10 @@ class ProjectTrackingState extends Equatable {
       expenses: expenses ?? this.expenses,
       spentByPhase: spentByPhase ?? this.spentByPhase,
       remainingBudget: remainingBudget ?? this.remainingBudget,
-      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      errorCode: clearError
+          ? ProjectTrackingErrorCode.none
+          : (errorCode ?? this.errorCode),
+      debugError: clearError ? null : (debugError ?? this.debugError),
     );
   }
 
@@ -75,6 +83,7 @@ class ProjectTrackingState extends Equatable {
             .toList(),
         spentByPhase,
         remainingBudget,
-        errorMessage,
+        errorCode,
+        debugError,
       ];
 }

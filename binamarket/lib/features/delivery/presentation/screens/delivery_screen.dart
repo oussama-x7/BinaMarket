@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:binamarket/core/constants/algeria_wilayas.dart';
+import 'package:binamarket/core/localization/display_labels.dart';
 import 'package:binamarket/core/theme/colors.dart';
 import 'package:binamarket/features/delivery/data/repositories/delivery_repository.dart';
 import 'package:binamarket/features/delivery/logic/delivery_cubit.dart';
@@ -9,6 +10,7 @@ import 'package:binamarket/features/delivery/logic/delivery_state.dart';
 import 'package:binamarket/features/delivery/logic/delivery_helpers.dart';
 import 'package:binamarket/features/projects/data/repositories/projects_repository.dart';
 import 'package:binamarket/features/projects/logic/projects_cubit.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class DeliveryScreen extends StatefulWidget {
   const DeliveryScreen({
@@ -34,7 +36,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   };
 
   final TextEditingController _addressController = TextEditingController();
-  String _lastPaymentLabel = 'Cash on Delivery (By Hand)';
+  String _lastPaymentMethodKey = 'cash';
 
   @override
   void dispose() {
@@ -51,8 +53,8 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
         final placed = curr.lastPlacedOrderId != null &&
             prev.lastPlacedOrderId != curr.lastPlacedOrderId;
         final failed = curr.status == OrdersStatus.failure &&
-            curr.errorMessage != null &&
-            curr.errorMessage != prev.errorMessage;
+            curr.errorCode != OrdersErrorCode.none &&
+            curr.errorCode != prev.errorCode;
         return placed || failed;
       },
       listener: (context, state) async {
@@ -65,7 +67,8 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
           final location =
               (placedOrder?.address != null && placedOrder!.address!.isNotEmpty)
                   ? placedOrder.address!
-                  : (_wilayaNameByCode[state.selectedWilayaCode] ?? 'Algeria');
+                  : (_wilayaNameByCode[state.selectedWilayaCode] ??
+                      AppLocalizations.of(context).commonAlgeria);
           final total = (placedOrder?.total ?? state.orderTotal).round();
           context.read<OrdersCubit>().clearLastPlacedOrderId();
           await _showConfirmation(
@@ -73,17 +76,17 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
             isDirect: isDirect,
             location: location,
             total: total,
-            paymentLabel: _lastPaymentLabel,
+            paymentMethodKey: _lastPaymentMethodKey,
           );
         } else if (state.status == OrdersStatus.failure &&
-            state.errorMessage != null) {
+            state.errorCode != OrdersErrorCode.none) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(
               SnackBar(
                 behavior: SnackBarBehavior.floating,
                 backgroundColor: AppColors.mineral,
-                content: Text(state.errorMessage!),
+                content: Text(DisplayLabels.ordersError(context, state.errorCode)),
               ),
             );
         }
@@ -130,7 +133,9 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
             onPressed: isLoading ? null : () => _showPaymentMethodSheet(state),
             icon: const Icon(Icons.arrow_forward, size: 20),
             label: Text(
-              'Confirm Order (${_formatAmount(state.orderTotal.round())} DA)',
+              AppLocalizations.of(context).deliveryConfirmOrderBtn(
+                DisplayLabels.formatNumber(context, state.orderTotal.round()),
+              ),
             ),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.terracotta,
@@ -146,6 +151,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   }
 
   Widget _buildProgressHeader() {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -153,11 +159,11 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
           children: [
             Expanded(
               child: Text(
-                'My Site Cart',
+                l10n.deliveryMySiteCart,
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
             ),
-            _pill('STEP 1/2', background: AppColors.ochreFixed),
+            _pill(l10n.deliveryStep1Of2, background: AppColors.ochreFixed),
           ],
         ),
         const SizedBox(height: 10),
@@ -170,7 +176,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
             Flexible(
               flex: 2,
               child: Text(
-                '1. Summary & Delivery',
+                l10n.deliverySummaryStepLabel,
                 style: Theme.of(context).textTheme.labelMedium
                     ?.copyWith(color: AppColors.muted),
               ),
@@ -190,10 +196,11 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   );
 
   Widget _buildSupplierCard(OrdersState state) {
+    final l10n = AppLocalizations.of(context);
     final supplierName = state.items.isNotEmpty
         ? state.items.first.supplierName
-        : 'BinaMarket Supplier';
-    final wName = _wilayaNameByCode[state.selectedWilayaCode] ?? 'Algeria';
+        : l10n.deliverySupplierFallback;
+    final wName = _wilayaNameByCode[state.selectedWilayaCode] ?? l10n.commonAlgeria;
     return _card(
       child: Column(
         children: [
@@ -211,7 +218,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      'Wilaya $wName',
+                      l10n.deliveryWilayaLabel(wName),
                       style: Theme.of(context).textTheme.bodySmall
                           ?.copyWith(color: AppColors.muted),
                     ),
@@ -220,7 +227,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
               ),
               const SizedBox(width: 8),
               _pill(
-                'Verified',
+                l10n.deliveryVerified,
                 background: AppColors.surfaceLow,
                 foreground: AppColors.casbah,
                 icon: Icons.verified,
@@ -263,7 +270,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${_formatAmount(line.item.unitPrice.round())} DA / ${line.unit}',
+                      '${DisplayLabels.formatCurrency(context, line.item.unitPrice)} / ${line.unit}',
                       style: Theme.of(context).textTheme.labelMedium
                           ?.copyWith(color: AppColors.terracottaDeep),
                     ),
@@ -272,7 +279,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
               ),
               const SizedBox(width: 8),
               Text(
-                '${_formatAmount(line.lineTotal.round())} DA',
+                DisplayLabels.formatCurrency(context, line.lineTotal),
                 style: Theme.of(context).textTheme.titleMedium
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
@@ -283,7 +290,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Quantity',
+                  AppLocalizations.of(context).deliveryQuantity,
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: AppColors.muted),
                 ),
@@ -344,14 +351,15 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   }
 
   Widget _buildDeliveryCard(OrdersState state) {
+    final l10n = AppLocalizations.of(context);
     final cubit = context.read<OrdersCubit>();
     final wCode = state.selectedWilayaCode ?? 35;
     final wCodeStr = wCode.toString().padLeft(2, '0');
-    final wName = _wilayaNameByCode[wCode] ?? 'Algeria';
+    final wName = _wilayaNameByCode[wCode] ?? l10n.commonAlgeria;
     String communeName = '';
     for (final c in state.communes) {
       if (c.id == state.selectedCommuneId) {
-        communeName = ', ${c.name}';
+        communeName = ', ${DisplayLabels.communeName(context, c)}';
         break;
       }
     }
@@ -365,7 +373,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Delivery Method',
+                  l10n.deliveryMethodTitle,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
@@ -396,13 +404,13 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'DESTINATION SITE',
+                            l10n.deliveryDestinationSite,
                             style: Theme.of(context).textTheme.labelSmall
                                 ?.copyWith(color: AppColors.muted),
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            'Wilaya $wCodeStr - $wName$communeName',
+                            '${l10n.deliveryWilayaLabel('$wCodeStr - $wName')}$communeName',
                             style: Theme.of(context).textTheme.titleSmall,
                           ),
                           if (state.communes.isNotEmpty) ...[
@@ -415,7 +423,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                                   .map(
                                     (c) => DropdownMenuItem<int>(
                                       value: c.id,
-                                      child: Text(c.name),
+                                      child: Text(DisplayLabels.communeName(context, c)),
                                     ),
                                   )
                                   .toList(),
@@ -425,8 +433,8 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                           TextField(
                             controller: _addressController,
                             onChanged: cubit.setAddress,
-                            decoration: const InputDecoration(
-                              hintText: 'Delivery street / site address',
+                            decoration: InputDecoration(
+                              hintText: l10n.deliveryAddressHint,
                               border: InputBorder.none,
                               isDense: true,
                             ),
@@ -441,8 +449,8 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                 const SizedBox(height: 10),
                 _pill(
                   state.wilayaDeliveryAvailable
-                      ? '15t dump truck delivery available'
-                      : 'Delivery unavailable in this wilaya',
+                      ? l10n.deliveryTruckAvailable
+                      : l10n.deliveryWilayaUnavailable,
                   background: AppColors.white,
                   icon: Icons.circle,
                   iconSize: 8,
@@ -467,17 +475,17 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                 _deliveryOption(
                   state: state,
                   method: DeliveryMethod.direct,
-                  title: 'Direct site delivery',
-                  detail: 'Estimated time: 24 to 48h',
-                  price: '${_formatAmount(state.wilayaDeliveryFee.round())} DA',
+                  title: l10n.deliveryDirectTitle,
+                  detail: l10n.deliveryDirectDetail,
+                  price: DisplayLabels.formatCurrency(context, state.wilayaDeliveryFee),
                 ),
                 const SizedBox(height: 8),
                 _deliveryOption(
                   state: state,
                   method: DeliveryMethod.pickup,
-                  title: 'Supplier pickup',
-                  detail: '$wName Depot • Ready in 4h',
-                  price: '0 DA',
+                  title: l10n.deliveryPickupTitle,
+                  detail: l10n.deliveryPickupDetail(wName),
+                  price: l10n.deliveryFreePrice,
                 ),
               ],
             ),
@@ -545,7 +553,11 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   }
 
   Widget _buildProjectHubCard(ProjectSummary? summary) {
-    final phaseLabel = summary?.activePhaseName ?? 'Active Phase';
+    final l10n = AppLocalizations.of(context);
+    final rawPhase = summary?.activePhaseName;
+    final phaseLabel = rawPhase != null
+        ? DisplayLabels.phaseName(context, rawPhase)
+        : l10n.deliveryActivePhaseFallback;
     return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -555,14 +567,14 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
               const Icon(Icons.account_tree, color: AppColors.terracotta),
               const SizedBox(width: 8),
               Text(
-                'Assign to Project Hub',
+                l10n.deliveryAssignProjectHub,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-            'Link this supply order to automatically deduct the amount from the execution phase.',
+            l10n.deliveryAssignProjectDesc,
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: AppColors.muted),
           ),
@@ -621,12 +633,12 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Payment on Delivery',
+                  AppLocalizations.of(context).deliveryPaymentOnDeliveryTitle,
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'Payment arranged directly with the supplier on-site (Cash, Certified Check, or Bank Transfer).',
+                  AppLocalizations.of(context).deliveryPaymentOnDeliveryDesc,
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: AppColors.muted),
                 ),
@@ -639,6 +651,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   }
 
   Widget _buildOrderSummary(OrdersState state, ProjectSummary? summary) {
+    final l10n = AppLocalizations.of(context);
     final totalBudget = summary?.project.totalBudget ?? 0.0;
     final remaining = summary != null
         ? (summary.remainingBudget - state.orderTotal)
@@ -650,18 +663,18 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Order Summary',
+            l10n.deliveryOrderSummary,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 12),
           _summaryRow(
-            'Materials subtotal (${state.itemCount} items)',
-            '${_formatAmount(state.materialsSubtotal.round())} DA',
+            l10n.deliveryMaterialsSubtotal(state.itemCount),
+            DisplayLabels.formatCurrency(context, state.materialsSubtotal),
           ),
           const SizedBox(height: 8),
           _summaryRow(
-            'Logistics & truck fee',
-            '${_formatAmount(state.deliveryCost.round())} DA',
+            l10n.deliveryLogisticsFee,
+            DisplayLabels.formatCurrency(context, state.deliveryCost),
           ),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 10),
@@ -671,13 +684,13 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'ORDER TOTAL',
+                  l10n.deliveryOrderTotal,
                   style: Theme.of(context).textTheme.titleSmall
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
               Text(
-                '${_formatAmount(state.orderTotal.round())} DA',
+                DisplayLabels.formatCurrency(context, state.orderTotal),
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   color: AppColors.casbah,
                   fontWeight: FontWeight.w700,
@@ -698,13 +711,13 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Remaining budget impact',
+                        l10n.deliveryRemainingImpact,
                         style: Theme.of(context).textTheme.labelMedium
                             ?.copyWith(color: AppColors.terracottaDeep),
                       ),
                     ),
                     Text(
-                      '${_formatAmount(remaining.round())} DA',
+                      DisplayLabels.formatCurrency(context, remaining),
                       style: Theme.of(context).textTheme.labelMedium
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
@@ -722,9 +735,9 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                 ),
                 const SizedBox(height: 6),
                 Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    '${(ratio * 100).round()}% of project budget remains.',
+                    l10n.deliveryBudgetRemainsPct((ratio * 100).round()),
                     style: Theme.of(context).textTheme.bodySmall
                         ?.copyWith(color: AppColors.muted),
                   ),
@@ -753,6 +766,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   }
 
   Widget _buildEmptyCart() {
+    final l10n = AppLocalizations.of(context);
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -773,15 +787,15 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
               const SizedBox(height: 14),
               Text(
                 widget.hasActiveProject
-                    ? 'Your cart is empty'
-                    : 'No active project yet',
+                    ? l10n.deliveryCartEmptyTitle
+                    : l10n.deliveryNoProjectTitle,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 6),
               Text(
                 widget.hasActiveProject
-                    ? 'Select the aggregates, binders, and steel needed for your floor slab.'
-                    : 'Create a construction project first to order materials and schedule deliveries to your site.',
+                    ? l10n.deliveryCartEmptyDesc
+                    : l10n.deliveryNoProjectDesc,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium
                     ?.copyWith(color: AppColors.muted),
@@ -791,7 +805,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                 FilledButton.icon(
                   onPressed: widget.onCreateProject,
                   icon: const Icon(Icons.add),
-                  label: const Text('Create First Project'),
+                  label: Text(l10n.trackCreateFirstProject),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.terracotta,
                     foregroundColor: AppColors.white,
@@ -804,15 +818,13 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                       widget.onBrowseMaterials ??
                     () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Browse the marketplace to add materials.',
-                          ),
+                        SnackBar(
+                          content: Text(l10n.deliveryBrowseHint),
                         ),
                       );
                     },
                 icon: const Icon(Icons.storefront),
-                label: const Text('Browse Materials'),
+                label: Text(l10n.deliveryBrowseMaterials),
               ),
             ],
           ),
@@ -837,6 +849,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (sheetContext) {
+        final l10n = AppLocalizations.of(sheetContext);
         final textTheme = Theme.of(sheetContext).textTheme;
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
@@ -870,7 +883,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                         ),
                         const SizedBox(height: 14),
                         Text(
-                          'Choose Payment Method',
+                          l10n.deliveryChoosePayment,
                           style: textTheme.headlineSmall?.copyWith(
                             fontSize: 19,
                             color: AppColors.onSurface,
@@ -878,7 +891,9 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Total to pay: ${_formatAmount(state.orderTotal.round())} DA',
+                          l10n.deliveryTotalToPay(
+                            DisplayLabels.formatNumber(sheetContext, state.orderTotal.round()),
+                          ),
                           style: textTheme.bodyMedium?.copyWith(
                             color: AppColors.primary,
                             fontWeight: FontWeight.w600,
@@ -891,8 +906,8 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                           selected: selectedMethod == 'edahabia',
                           icon: Icons.credit_card,
                           accentColor: const Color(0xFFD9A066),
-                          title: 'Edahabia (Algérie Poste)',
-                          subtitle: 'Pay with your Edahabia card / RIP',
+                          title: l10n.deliveryEdahabiaTitle,
+                          subtitle: l10n.deliveryEdahabiaSub,
                           onTap: () =>
                               setSheetState(() => selectedMethod = 'edahabia'),
                         ),
@@ -902,8 +917,8 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                           selected: selectedMethod == 'cib',
                           icon: Icons.account_balance,
                           accentColor: AppColors.casbah,
-                          title: 'CIB Bank Card',
-                          subtitle: 'Pay with your Algerian CIB card / RIP',
+                          title: l10n.deliveryCibTitle,
+                          subtitle: l10n.deliveryCibSub,
                           onTap: () =>
                               setSheetState(() => selectedMethod = 'cib'),
                         ),
@@ -913,8 +928,8 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                           selected: selectedMethod == 'cash',
                           icon: Icons.payments_outlined,
                           accentColor: AppColors.olive,
-                          title: 'Cash on Delivery (By Hand)',
-                          subtitle: 'Pay in cash when materials arrive on site',
+                          title: l10n.deliveryCashTitle,
+                          subtitle: l10n.deliveryCashSub,
                           onTap: () =>
                               setSheetState(() => selectedMethod = 'cash'),
                         ),
@@ -932,8 +947,8 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                               children: [
                                 Text(
                                   selectedMethod == 'edahabia'
-                                      ? 'Edahabia Card & RIP Details'
-                                      : 'CIB Card & RIP Details',
+                                      ? l10n.deliveryEdahabiaDetails
+                                      : l10n.deliveryCibDetails,
                                   style: textTheme.labelLarge?.copyWith(
                                     color: AppColors.onSurface,
                                     fontWeight: FontWeight.w700,
@@ -944,14 +959,14 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                                   controller: ripController,
                                   keyboardType: TextInputType.number,
                                   decoration: _paymentInputDeco(
-                                    'RIP / Card Number (16–20 digits)',
+                                    l10n.deliveryCardRipHint,
                                     Icons.numbers,
                                   ),
                                   validator: (v) {
                                     final cleaned =
                                         (v ?? '').replaceAll(' ', '');
                                     if (cleaned.length < 12) {
-                                      return 'Enter a valid card or RIP number';
+                                      return l10n.deliveryCardRipError;
                                     }
                                     return null;
                                   },
@@ -960,12 +975,12 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                                 TextFormField(
                                   controller: holderController,
                                   decoration: _paymentInputDeco(
-                                    'Cardholder Full Name',
+                                    l10n.deliveryCardHolderHint,
                                     Icons.person_outline,
                                   ),
                                   validator: (v) =>
                                       (v == null || v.trim().isEmpty)
-                                          ? 'Enter cardholder name'
+                                          ? l10n.deliveryCardHolderError
                                           : null,
                                 ),
                                 const SizedBox(height: 10),
@@ -976,12 +991,12 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                                         controller: expiryController,
                                         keyboardType: TextInputType.datetime,
                                         decoration: _paymentInputDeco(
-                                          'MM/YY',
+                                          l10n.deliveryCardExpiryHint,
                                           Icons.calendar_today,
                                         ),
                                         validator: (v) =>
                                             (v == null || v.trim().length < 4)
-                                                ? 'MM/YY'
+                                                ? l10n.deliveryCardExpiryHint
                                                 : null,
                                       ),
                                     ),
@@ -992,12 +1007,12 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                                         keyboardType: TextInputType.number,
                                         obscureText: true,
                                         decoration: _paymentInputDeco(
-                                          'CVV',
+                                          l10n.deliveryCardCvvHint,
                                           Icons.lock_outline,
                                         ),
                                         validator: (v) =>
                                             (v == null || v.trim().length < 3)
-                                                ? '3 digits'
+                                                ? l10n.deliveryCardCvvError
                                                 : null,
                                       ),
                                     ),
@@ -1024,7 +1039,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    'Pay in cash directly upon unloading and quality verification at your site.',
+                                    l10n.deliveryCashNote,
                                     style: textTheme.bodySmall?.copyWith(
                                       color: AppColors.onSurface,
                                     ),
@@ -1041,18 +1056,15 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                                 !(formKey.currentState?.validate() ?? false)) {
                               return;
                             }
-                            final label = switch (selectedMethod) {
-                              'edahabia' => 'Edahabia Card / RIP',
-                              'cib' => 'CIB Bank Card / RIP',
-                              _ => 'Cash on Delivery (By Hand)',
-                            };
-                            Navigator.of(sheetContext).pop((label, selectedMethod));
+                            Navigator.of(sheetContext).pop((selectedMethod, selectedMethod));
                           },
                           icon: const Icon(Icons.check_circle_outline),
                           label: Text(
                             needsCard
-                                ? 'Pay & Confirm (${_formatAmount(state.orderTotal.round())} DA)'
-                                : 'Confirm Cash Order',
+                                ? l10n.deliveryPayConfirmBtn(
+                                    DisplayLabels.formatNumber(sheetContext, state.orderTotal.round()),
+                                  )
+                                : l10n.deliveryConfirmCashBtn,
                           ),
                           style: FilledButton.styleFrom(
                             backgroundColor: AppColors.terracotta,
@@ -1078,8 +1090,8 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     cvvController.dispose();
 
     if (result != null && mounted) {
-      final (label, methodKey) = result;
-      _lastPaymentLabel = label;
+      final (_, methodKey) = result;
+      _lastPaymentMethodKey = methodKey;
       await context.read<OrdersCubit>().placeOrder(paymentMethod: methodKey);
     }
   }
@@ -1164,7 +1176,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     required bool isDirect,
     required String location,
     required int total,
-    String paymentLabel = 'Cash on Delivery (By Hand)',
+    String paymentMethodKey = 'cash',
   }) async {
     await showModalBottomSheet<void>(
       context: context,
@@ -1173,7 +1185,10 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (sheetContext) => SafeArea(
+      builder: (sheetContext) {
+        final l10n = AppLocalizations.of(sheetContext);
+        final paymentLabel = DisplayLabels.paymentMethod(sheetContext, paymentMethodKey);
+        return SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
           child: Column(
@@ -1199,20 +1214,20 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
               ),
               const SizedBox(height: 14),
               Text(
-                'Order Sent Successfully!',
+                l10n.deliveryOrderSentTitle,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 10),
               _pill(
-                '$orderNumber • Order Confirmed',
+                l10n.deliveryOrderConfirmedBadge(orderNumber),
                 background: AppColors.surfaceLow,
                 foreground: AppColors.casbah,
                 icon: Icons.receipt_long,
               ),
               const SizedBox(height: 12),
               Text(
-                'The preparation slip has been sent to the depot. The logistics manager will call you to confirm truck access.',
+                l10n.deliveryOrderSentDesc,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium
                     ?.copyWith(color: AppColors.muted),
@@ -1227,19 +1242,19 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                 child: Column(
                   children: [
                     _summaryRow(
-                      'Estimated delivery date',
+                      l10n.deliveryEstDateLabel,
                       isDirect
-                          ? 'Tomorrow, 08:30 - 11:30'
-                          : 'Pickup within 4h',
+                          ? l10n.deliveryEstDateDirect
+                          : l10n.deliveryEstDatePickup,
                     ),
                     const SizedBox(height: 10),
-                    _summaryRow('Location', location),
+                    _summaryRow(l10n.deliveryLocationLabel, location),
                     const SizedBox(height: 10),
-                    _summaryRow('Payment method', paymentLabel),
+                    _summaryRow(l10n.deliveryPaymentMethodLabel, paymentLabel),
                     const SizedBox(height: 10),
                     _summaryRow(
-                      'Total due',
-                      '${_formatAmount(total)} DA',
+                      l10n.deliveryTotalDueLabel,
+                      DisplayLabels.formatCurrency(sheetContext, total),
                     ),
                   ],
                 ),
@@ -1253,7 +1268,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                     widget.onViewProject?.call();
                   },
                   icon: const Icon(Icons.architecture),
-                  label: const Text('View in Project Tracker'),
+                  label: Text(l10n.deliveryViewInTracker),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.casbah,
                     foregroundColor: AppColors.white,
@@ -1266,13 +1281,14 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                 width: double.infinity,
                 child: TextButton(
                   onPressed: () => Navigator.of(sheetContext).pop(),
-                  child: const Text('Continue Shopping'),
+                  child: Text(l10n.deliveryContinueShopping),
                 ),
               ),
             ],
           ),
         ),
-      ),
+      );
+      },
     );
   }
 
@@ -1342,17 +1358,5 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
         ],
       ),
     );
-  }
-
-  String _formatAmount(int amount) {
-    final digits = amount.toString();
-    final formatted = StringBuffer();
-    for (var index = 0; index < digits.length; index++) {
-      if (index > 0 && (digits.length - index) % 3 == 0) {
-        formatted.write(' ');
-      }
-      formatted.write(digits[index]);
-    }
-    return formatted.toString();
   }
 }

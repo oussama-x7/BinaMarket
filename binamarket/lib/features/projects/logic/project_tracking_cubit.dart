@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:binamarket/features/projects/data/models/project_expense_model.dart';
@@ -39,10 +40,12 @@ class ProjectTrackingCubit extends Cubit<ProjectTrackingState> {
         remainingBudget: remaining,
       ));
     } catch (e) {
+      debugPrint('ProjectTrackingCubit.loadTracking failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: ProjectTrackingStatus.failure,
-        errorMessage: 'Failed to load project tracking: $e',
+        errorCode: ProjectTrackingErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }
@@ -71,10 +74,12 @@ class ProjectTrackingCubit extends Cubit<ProjectTrackingState> {
       }
       await _reloadExpensesAndBudget();
     } catch (e) {
+      debugPrint('ProjectTrackingCubit.addExpense failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: ProjectTrackingStatus.failure,
-        errorMessage: 'Failed to add expense: $e',
+        errorCode: ProjectTrackingErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }
@@ -91,10 +96,12 @@ class ProjectTrackingCubit extends Cubit<ProjectTrackingState> {
       }
       await _reloadExpensesAndBudget();
     } catch (e) {
+      debugPrint('ProjectTrackingCubit.deleteExpense failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: ProjectTrackingStatus.failure,
-        errorMessage: 'Failed to delete expense: $e',
+        errorCode: ProjectTrackingErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }
@@ -113,10 +120,12 @@ class ProjectTrackingCubit extends Cubit<ProjectTrackingState> {
         phases: phases,
       ));
     } catch (e) {
+      debugPrint('ProjectTrackingCubit.completeActivePhase failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: ProjectTrackingStatus.failure,
-        errorMessage: 'Failed to complete phase: $e',
+        errorCode: ProjectTrackingErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }
@@ -148,10 +157,12 @@ class ProjectTrackingCubit extends Cubit<ProjectTrackingState> {
         phases: phases,
       ));
     } catch (e) {
+      debugPrint('ProjectTrackingCubit.setPhaseStatus failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: ProjectTrackingStatus.failure,
-        errorMessage: 'Failed to update phase: $e',
+        errorCode: ProjectTrackingErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }

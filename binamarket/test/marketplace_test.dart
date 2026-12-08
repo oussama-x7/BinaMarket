@@ -86,7 +86,7 @@ void main() {
     final cubit = MarketplaceCubit(storeRepository: _FailingStoreRepository());
     await cubit.loadCatalogue();
     expect(cubit.state.status, MarketplaceStatus.failure);
-    expect(cubit.state.errorMessage, isNotNull);
+    expect(cubit.state.errorCode, MarketplaceErrorCode.unexpected);
     await cubit.close();
   });
 }

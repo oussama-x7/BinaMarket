@@ -16,7 +16,7 @@ class DbHelper {
 
   static final DbHelper instance = DbHelper._();
   static const String _dbName = 'binamarket.db';
-  static const int _dbVersion = 3;
+  static const int _dbVersion = 5;
 
   Database? _database;
   Duration? lastSeedDuration;
@@ -59,6 +59,15 @@ class DbHelper {
       await _database!.close();
     }
     _database = null;
+  }
+
+  @visibleForTesting
+  Future<Database> openAtPathForTest(String path) async {
+    if (_database != null && _database!.isOpen) {
+      await _database!.close();
+    }
+    _database = await _openAtPath(path);
+    return _database!;
   }
 
   Future<Database> _openAtPath(String path) {
@@ -115,12 +124,19 @@ class DbHelper {
         ${UserCols.email} TEXT,
         ${UserCols.phone} TEXT,
         ${UserCols.wilayaCode} INTEGER,
+        ${UserCols.communeId} INTEGER,
+        ${UserCols.address} TEXT,
+        ${UserCols.profileImagePath} TEXT,
         ${UserCols.createdAt} TEXT NOT NULL,
-        FOREIGN KEY (${UserCols.wilayaCode}) REFERENCES ${DbTables.wilayas}(${WilayaCols.code}) ON DELETE SET NULL
+        FOREIGN KEY (${UserCols.wilayaCode}) REFERENCES ${DbTables.wilayas}(${WilayaCols.code}) ON DELETE SET NULL,
+        FOREIGN KEY (${UserCols.communeId}) REFERENCES ${DbTables.communes}(${CommuneCols.id}) ON DELETE SET NULL
       )
     ''');
     await db.execute(
       'CREATE INDEX idx_users_wilaya_code ON ${DbTables.users}(${UserCols.wilayaCode})',
+    );
+    await db.execute(
+      'CREATE INDEX idx_users_commune_id ON ${DbTables.users}(${UserCols.communeId})',
     );
 
     // 4. suppliers (server-owned)
@@ -385,6 +401,7 @@ class DbHelper {
         ${NotificationCols.userId} INTEGER NOT NULL,
         ${NotificationCols.title} TEXT NOT NULL,
         ${NotificationCols.body} TEXT,
+        ${NotificationCols.type} TEXT,
         ${NotificationCols.isRead} INTEGER NOT NULL DEFAULT 0,
         ${NotificationCols.createdAt} TEXT NOT NULL,
         FOREIGN KEY (${NotificationCols.userId}) REFERENCES ${DbTables.users}(${UserCols.id}) ON DELETE CASCADE
@@ -482,6 +499,43 @@ class DbHelper {
       // TODO: real per-wilaya delivery fees will come from the backend
       await db.execute(
         'UPDATE ${DbTables.wilayas} SET ${WilayaCols.deliveryFee} = 24000 WHERE ${WilayaCols.deliveryFee} = 0',
+      );
+    }
+    if (oldVersion < 4) {
+      await db.execute(
+        'ALTER TABLE ${DbTables.users} ADD COLUMN ${UserCols.communeId} INTEGER REFERENCES ${DbTables.communes}(${CommuneCols.id}) ON DELETE SET NULL',
+      );
+      await db.execute(
+        'ALTER TABLE ${DbTables.users} ADD COLUMN ${UserCols.address} TEXT',
+      );
+      await db.execute(
+        'ALTER TABLE ${DbTables.users} ADD COLUMN ${UserCols.profileImagePath} TEXT',
+      );
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_users_commune_id ON ${DbTables.users}(${UserCols.communeId})',
+      );
+    }
+    if (oldVersion < 5) {
+      await db.execute(
+        'ALTER TABLE ${DbTables.notifications} ADD COLUMN ${NotificationCols.type} TEXT',
+      );
+      await db.update(
+        DbTables.notifications,
+        {NotificationCols.type: NotificationTypes.experts},
+        where: '${NotificationCols.title} IN (?, ?)',
+        whereArgs: ['DPA Report Annotated', 'Site Visit Scheduled'],
+      );
+      await db.update(
+        DbTables.notifications,
+        {NotificationCols.type: NotificationTypes.site},
+        where: '${NotificationCols.title} = ?',
+        whereArgs: ['Delivery Unloaded'],
+      );
+      await db.update(
+        DbTables.notifications,
+        {NotificationCols.type: NotificationTypes.quotesOrders},
+        where: '${NotificationCols.title} IN (?, ?)',
+        whereArgs: ['Quote Approved', 'Price Alert • Rebar Steel'],
       );
     }
   }

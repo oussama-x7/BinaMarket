@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:binamarket/core/constants/algeria_wilayas.dart';
+import 'package:binamarket/core/localization/display_labels.dart';
 import 'package:binamarket/core/theme/colors.dart';
 import 'package:binamarket/features/projects/data/models/project_phase_model.dart';
 import 'package:binamarket/features/projects/data/models/projects_model.dart';
@@ -11,6 +12,7 @@ import 'package:binamarket/features/projects/logic/project_tracking_state.dart';
 import 'package:binamarket/features/projects/logic/projects_cubit.dart';
 import 'package:binamarket/features/projects/logic/projects_state.dart';
 import 'package:binamarket/features/projects/logic/trackProjectLogic.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class TrackProjectScreen extends StatefulWidget {
   final VoidCallback onCreateProject;
@@ -48,12 +50,15 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
   }
 
   void _showAddExpenseDialog(BuildContext trackingContext) {
+    final l10n = AppLocalizations.of(context);
     final titleCtrl = TextEditingController();
     final amountCtrl = TextEditingController();
     final trackingCubit = trackingContext.read<ProjectTrackingCubit>();
     final projectsCubit = context.read<ProjectsCubit>();
-    final activePhaseName =
-        trackingCubit.state.activePhase?.name ?? 'General';
+    final rawPhaseName = trackingCubit.state.activePhase?.name;
+    final activePhaseName = rawPhaseName != null
+        ? DisplayLabels.phaseName(context, rawPhaseName)
+        : l10n.commonGeneral;
     final catCtrl = TextEditingController(text: activePhaseName);
 
     showDialog<void>(
@@ -61,37 +66,37 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Add Site Expense'),
+        title: Text(l10n.trackAddExpenseTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: titleCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Description',
-                hintText: 'e.g. Steel Rebar 12mm',
+              decoration: InputDecoration(
+                labelText: l10n.trackExpenseDescLabel,
+                hintText: l10n.trackExpenseDescHint,
               ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: amountCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Amount (DA)',
-                hintText: 'e.g. 65000',
+              decoration: InputDecoration(
+                labelText: l10n.trackExpenseAmountLabel,
+                hintText: l10n.trackExpenseAmountHint,
               ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: catCtrl,
-              decoration: const InputDecoration(labelText: 'Phase / Category'),
+              decoration: InputDecoration(labelText: l10n.trackExpenseCategoryLabel),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () async {
@@ -109,7 +114,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.terracotta,
             ),
-            child: const Text('Add'),
+            child: Text(l10n.commonAdd),
           ),
         ],
       ),
@@ -119,6 +124,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final projectsStatus =
         context.select((ProjectsCubit c) => c.state.status);
     final selectedProject =
@@ -167,14 +173,14 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'No Projects Yet',
+                        l10n.trackNoProjectsTitle,
                         style: textTheme.headlineMedium?.copyWith(
                           color: AppColors.onSurface,
                         ),
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Create your first construction project to track your budget, phases, and material expenses.',
+                        l10n.trackNoProjectsDesc,
                         textAlign: TextAlign.center,
                         style: textTheme.bodyMedium?.copyWith(
                           color: AppColors.muted,
@@ -187,7 +193,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                         child: FilledButton.icon(
                           onPressed: widget.onCreateProject,
                           icon: const Icon(Icons.add),
-                          label: const Text('Create First Project'),
+                          label: Text(l10n.trackCreateFirstProject),
                           style: FilledButton.styleFrom(
                             backgroundColor: AppColors.terracotta,
                             foregroundColor: AppColors.white,
@@ -211,11 +217,11 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
             child: BlocConsumer<ProjectTrackingCubit, ProjectTrackingState>(
               listenWhen: (prev, curr) =>
                   curr.status == ProjectTrackingStatus.failure &&
-                  curr.errorMessage != null &&
-                  curr.errorMessage != prev.errorMessage,
+                  curr.errorCode != ProjectTrackingErrorCode.none &&
+                  curr.errorCode != prev.errorCode,
               listener: (context, state) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(state.errorMessage!)),
+                  SnackBar(content: Text(l10n.errorGeneric)),
                 );
               },
               builder: (trackingContext, trackingState) {
@@ -234,7 +240,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                 final wilayaCodeStr =
                     (project.wilayaCode ?? 0).toString().padLeft(2, '0');
                 final wilayaName =
-                    _wilayaNameByCode[project.wilayaCode] ?? 'Algeria';
+                    _wilayaNameByCode[project.wilayaCode] ?? l10n.commonAlgeria;
 
                 return ListenableBuilder(
                   listenable: _logic,
@@ -257,7 +263,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
-                                    'Wilaya $wilayaCodeStr – $wilayaName',
+                                    l10n.trackWilayaPrefix(wilayaCodeStr, wilayaName),
                                     style: textTheme.labelMedium?.copyWith(
                                       color: AppColors.muted,
                                     ),
@@ -274,7 +280,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
-                                  'New Lot',
+                                  l10n.trackNewLot,
                                   style: textTheme.labelSmall?.copyWith(
                                     color: AppColors.primary,
                                     fontWeight: FontWeight.w700,
@@ -291,9 +297,9 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                               Expanded(
                                 child: _statCard(
                                   textTheme,
-                                  label: 'BUDGET',
+                                  label: l10n.trackBudgetLabel,
                                   value: _logic.formatMillions(totalBudgetDa),
-                                  sub: 'DA',
+                                  sub: l10n.currencyDa,
                                   barFraction: 1.0,
                                   barColor: AppColors.primary,
                                   valueColor: AppColors.onSurface,
@@ -303,9 +309,9 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                               Expanded(
                                 child: _statCard(
                                   textTheme,
-                                  label: 'SPENT',
+                                  label: l10n.trackSpentLabel,
                                   value: _logic.formatMillions(totalSpentDa),
-                                  sub: 'DA ($spentPct%)',
+                                  sub: '${l10n.currencyDa} ($spentPct%)',
                                   barFraction: spentRatio,
                                   barColor: AppColors.terracottaDeep,
                                   valueColor: AppColors.terracotta,
@@ -315,9 +321,9 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                               Expanded(
                                 child: _statCard(
                                   textTheme,
-                                  label: 'REMAINING',
+                                  label: l10n.trackRemainingLabel,
                                   value: _logic.formatMillions(remainingDa),
-                                  sub: 'DA ($remainingPct%)',
+                                  sub: '${l10n.currencyDa} ($remainingPct%)',
                                   barFraction: 1 - spentRatio,
                                   barColor: const Color(0xFF825422),
                                   valueColor: const Color(0xFF825422),
@@ -336,9 +342,9 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                             ),
                             child: Row(
                               children: [
-                                _segmentBtn(textTheme, 0, 'Budget'),
-                                _segmentBtn(textTheme, 1, 'Roadmap'),
-                                _segmentBtn(textTheme, 2, 'Tracking'),
+                                _segmentBtn(textTheme, 0, l10n.trackSegmentBudget),
+                                _segmentBtn(textTheme, 1, l10n.trackSegmentRoadmap),
+                                _segmentBtn(textTheme, 2, l10n.trackSegmentTracking),
                               ],
                             ),
                           ),
@@ -476,6 +482,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
     String wilayaName,
     ProjectTrackingState trackingState,
   ) {
+    final l10n = AppLocalizations.of(context);
     final totalBudgetDa = (project.totalBudget ?? 0).round();
     final phases = trackingState.phases;
     return Column(
@@ -499,14 +506,14 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'FORECAST RANGE',
+                          l10n.trackForecastRange,
                           style: textTheme.labelSmall?.copyWith(
                             color: AppColors.muted,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${_logic.formatDa((totalBudgetDa * 0.94).round())} – ${_logic.formatDa(totalBudgetDa)} DA',
+                          '${DisplayLabels.formatNumber(context, (totalBudgetDa * 0.94).round())} – ${DisplayLabels.formatCurrency(context, totalBudgetDa)}',
                           style: textTheme.titleMedium?.copyWith(
                             color: AppColors.onSurface,
                             fontWeight: FontWeight.w700,
@@ -534,7 +541,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          'On Budget',
+                          l10n.trackOnBudget,
                           style: textTheme.labelSmall?.copyWith(
                             color: AppColors.olive,
                             fontWeight: FontWeight.w700,
@@ -556,7 +563,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Indicative estimate based on $wilayaName market rates.',
+                      l10n.trackIndicativeEstimate(wilayaName),
                       style: textTheme.bodySmall?.copyWith(
                         color: AppColors.muted,
                       ),
@@ -583,14 +590,14 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Phase Breakdown',
+                    l10n.trackPhaseBreakdown,
                     style: textTheme.headlineSmall?.copyWith(
                       fontSize: 17,
                       color: AppColors.onSurface,
                     ),
                   ),
                   Text(
-                    '${phases.length} key stages',
+                    l10n.trackKeyStagesCount(phases.length),
                     style: textTheme.labelSmall?.copyWith(
                       color: AppColors.muted,
                     ),
@@ -632,7 +639,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                                 children: [
                                   Flexible(
                                     child: Text(
-                                      ph.name,
+                                      DisplayLabels.phaseName(context, ph.name),
                                       overflow: TextOverflow.ellipsis,
                                       style: textTheme.bodyMedium?.copyWith(
                                         fontWeight: isActive
@@ -665,7 +672,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                               ),
                             ),
                             Text(
-                              '${_logic.formatDa(allocated.round())} DA',
+                              DisplayLabels.formatCurrency(context, allocated),
                               style: textTheme.labelLarge?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: isActive
@@ -706,7 +713,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
           child: ElevatedButton.icon(
             onPressed: widget.onOpenCalculator,
             icon: const Icon(Icons.calculate, size: 20),
-            label: const Text('Calculate Material Needs'),
+            label: Text(l10n.trackCalculateNeeds),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.white,
               foregroundColor: AppColors.primary,
@@ -724,6 +731,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
     TextTheme textTheme,
     ProjectTrackingState trackingState,
   ) {
+    final l10n = AppLocalizations.of(context);
     final phases = trackingState.phases;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -732,7 +740,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Site Roadmap',
+              l10n.trackSiteRoadmap,
               style: textTheme.headlineSmall?.copyWith(
                 fontSize: 17,
                 color: AppColors.onSurface,
@@ -745,7 +753,10 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
-                '${phases.where((p) => p.status == 'done').length} of ${phases.length} done',
+                l10n.trackPhasesDoneOf(
+                  phases.where((p) => p.status == 'done').length,
+                  phases.length,
+                ),
                 style: textTheme.labelSmall?.copyWith(
                   color: const Color(0xFF2C1600),
                   fontWeight: FontWeight.w700,
@@ -807,7 +818,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          '${i + 1}. ${ph.name}',
+                          '${i + 1}. ${DisplayLabels.phaseName(context, ph.name)}',
                           style: textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                             color: AppColors.onSurface,
@@ -829,10 +840,10 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                         ),
                         child: Text(
                           isDone
-                              ? 'Completed'
+                              ? l10n.trackPhaseDone
                               : isActive
-                                  ? 'In Progress'
-                                  : 'Upcoming',
+                                  ? l10n.trackPhaseInProgress
+                                  : l10n.trackPhaseUpcoming,
                           style: textTheme.labelSmall?.copyWith(
                             color: isDone
                                 ? AppColors.olive
@@ -862,7 +873,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                           }
                         },
                         icon: const Icon(Icons.done_all, size: 18),
-                        label: const Text('Mark as Completed'),
+                        label: Text(l10n.trackMarkCompleted),
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.terracottaDeep,
                           foregroundColor: AppColors.white,
@@ -875,7 +886,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                       child: TextButton.icon(
                         onPressed: widget.onOpenMarket,
                         icon: const Icon(Icons.arrow_forward, size: 16),
-                        label: const Text('View materials for this stage'),
+                        label: Text(l10n.trackViewMaterialsForStage),
                       ),
                     ),
                   ],
@@ -894,6 +905,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
     ProjectTrackingState trackingState,
     int spentPct,
   ) {
+    final l10n = AppLocalizations.of(context);
     final phases = trackingState.phases;
     final phaseNameById = <int, String>{
       for (final p in phases)
@@ -929,7 +941,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Overall Site Progress',
+                    l10n.trackOverallProgress,
                     style: textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: AppColors.onSurface,
@@ -979,14 +991,17 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Phase Budget Alert',
+                        l10n.trackPhaseBudgetAlert,
                         style: textTheme.labelMedium?.copyWith(
                           color: AppColors.brick,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       Text(
-                        '${warningPhase.name} is at ${(warningSpent * 100 / warningAllocated).round()}% of its allocated budget.',
+                        l10n.trackPhaseBudgetAlertDesc(
+                          DisplayLabels.phaseName(context, warningPhase.name),
+                          (warningSpent * 100 / warningAllocated).round(),
+                        ),
                         style: textTheme.bodySmall?.copyWith(
                           color: const Color(0xFF93000A),
                         ),
@@ -1005,7 +1020,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Recent Expenses',
+              l10n.trackRecentExpenses,
               style: textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
                 color: AppColors.onSurface,
@@ -1014,7 +1029,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
             FilledButton.icon(
               onPressed: () => _showAddExpenseDialog(trackingContext),
               icon: const Icon(Icons.add, size: 16),
-              label: const Text('Add'),
+              label: Text(l10n.commonAdd),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.terracottaDeep,
                 foregroundColor: AppColors.white,
@@ -1035,7 +1050,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
               ? Padding(
                   padding: const EdgeInsets.all(20),
                   child: Text(
-                    'No expenses recorded yet.',
+                    l10n.trackNoExpensesYet,
                     textAlign: TextAlign.center,
                     style: textTheme.bodyMedium?.copyWith(
                       color: AppColors.muted,
@@ -1044,9 +1059,14 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                 )
               : Column(
                   children: trackingState.expenses.map((e) {
-                    final categoryLabel =
-                        phaseNameById[e.phaseId] ?? 'General';
-                    final dateLabel = e.expenseDate.split('T').first;
+                    final rawCat = phaseNameById[e.phaseId];
+                    final categoryLabel = rawCat != null
+                        ? DisplayLabels.phaseName(context, rawCat)
+                        : l10n.commonGeneral;
+                    final parsedDate = DateTime.tryParse(e.expenseDate);
+                    final dateLabel = parsedDate != null
+                        ? DisplayLabels.formatShortDate(context, parsedDate)
+                        : e.expenseDate.split('T').first;
                     return ListTile(
                       onLongPress: e.id == null
                           ? null
@@ -1061,7 +1081,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                               }
                             },
                       title: Text(
-                        e.description ?? 'Site Expense',
+                        e.description ?? l10n.trackSiteExpenseFallback,
                         style: textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                           color: AppColors.onSurface,
@@ -1073,7 +1093,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            '${_logic.formatDa(e.amount.round())} DA',
+                            DisplayLabels.formatCurrency(context, e.amount),
                             style: textTheme.labelLarge?.copyWith(
                               fontWeight: FontWeight.w700,
                               color: AppColors.onSurface,
@@ -1089,7 +1109,7 @@ class _TrackProjectScreenState extends State<TrackProjectScreen> {
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
-                              'Manual',
+                              DisplayLabels.expenseSource(context, 'manual'),
                               style: textTheme.labelSmall?.copyWith(
                                 fontSize: 10,
                                 color: AppColors.onSurface,

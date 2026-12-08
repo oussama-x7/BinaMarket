@@ -84,9 +84,9 @@ class StoreProductCard extends StatelessWidget {
                           color: previewIconColor,
                         ),
                       ),
-                      Positioned(
+                      PositionedDirectional(
                         top: 6,
-                        left: 6,
+                        start: 6,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 6,

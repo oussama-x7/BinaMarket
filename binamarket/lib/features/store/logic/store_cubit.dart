@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:binamarket/features/store/data/models/supplier_model.dart';
@@ -28,10 +29,12 @@ class MarketplaceCubit extends Cubit<MarketplaceState> {
         suppliersById: suppliersById,
       ));
     } catch (e) {
+      debugPrint('MarketplaceCubit.loadCatalogue failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: MarketplaceStatus.failure,
-        errorMessage: 'Failed to load marketplace catalogue: $e',
+        errorCode: MarketplaceErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }
@@ -104,10 +107,12 @@ class MarketplaceCubit extends Cubit<MarketplaceState> {
         comparedProducts: results,
       ));
     } catch (e) {
+      debugPrint('MarketplaceCubit.compareSuppliers failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: MarketplaceStatus.failure,
-        errorMessage: 'Failed to compare suppliers: $e',
+        errorCode: MarketplaceErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }
