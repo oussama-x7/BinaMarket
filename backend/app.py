@@ -7,23 +7,23 @@ app = Flask(__name__)
 # NOTE: All data below is stored in memory and resets on server restart.
 # TODO: Replace in-memory storage with PostgreSQL before final submission.
 
-CATALOGUE_VERSION = 5
+CATALOGUE_VERSION = 6
 
 SUPPLIERS = [
     {
         "remote_id": "sup-1",
-        "name": "Mila Mitidja & Fils",
+        "name": "Oussama Comapny and so one ",
         "wilaya_code": 9,
-        "phone": '0553680175',
-        "rating": '4/5',
+        "phone": None,
+        "rating": 5,
         "is_verified": 1,
     },
     {
         "remote_id": "sup-2",
         "name": " Centrale Boumerdès",
         "wilaya_code": 35,
-        "phone": None,
-        "rating": None,
+        "phone": +21355680175,
+        "rating": 5,
         "is_verified": 1,
     },
     {
@@ -48,13 +48,13 @@ PRODUCTS = [
     {
         "remote_id": "p1",
         "supplier_remote_id": "sup-1",
-        "name": "CPJ 42.5 Cement – MILA",
+        "name": "CPJ 42.5 Cement – Chlef",
         "category": "cement",
         "unit": "bag",
-        "price": 1500.0,
-        "stock": 2000,
+        "price": 1250.0,
+        "stock": 1400,
         "image_url": None,
-        "spec_badge": "51 kg",
+        "spec_badge": "50 kg",
         "norm_badge": "NA Norm",
         "updated_label": "Updated 2 days ago",
         "delivery_label": "Delivery available",
@@ -81,11 +81,11 @@ PRODUCTS = [
         "name": "FeE500 HA Steel Rebar (12m)",
         "category": "steel",
         "unit": "tonne",
-        "price": 90000.0,
+        "price": 108000.0,
         "stock": 24,
         "image_url": None,
-        "spec_badge": "Ø124mm",
-        "norm_badge": "Oussamati",
+        "spec_badge": "Ø12mm",
+        "norm_badge": "TOSYALI",
         "updated_label": "Updated today",
         "delivery_label": "Delivery available",
         "has_delivery": 1,
