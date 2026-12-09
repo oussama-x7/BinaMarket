@@ -162,7 +162,7 @@ void main() {
     );
     await ordersCubit.addOrUpdateItem(1, 5);
     expect(ordersCubit.state.status, OrdersStatus.failure);
-    expect(ordersCubit.state.errorMessage, isNotNull);
+    expect(ordersCubit.state.errorCode, OrdersErrorCode.noProjectSelected);
     await ordersCubit.close();
   });
 }

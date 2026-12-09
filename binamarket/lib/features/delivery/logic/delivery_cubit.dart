@@ -1,3 +1,6 @@
+import 'dart:async' show unawaited;
+
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:binamarket/core/locations/locations_repository.dart';
@@ -64,10 +67,12 @@ class OrdersCubit extends Cubit<OrdersState> {
         wilayaDeliveryFee: wilaya?.deliveryFee ?? 24000.0,
       ));
     } catch (e) {
+      debugPrint('OrdersCubit.loadForProject failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: OrdersStatus.failure,
-        errorMessage: 'Failed to load cart: $e',
+        errorCode: OrdersErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }
@@ -76,7 +81,7 @@ class OrdersCubit extends Cubit<OrdersState> {
     if (quantity <= 0) {
       emit(state.copyWith(
         status: OrdersStatus.failure,
-        errorMessage: 'Quantity must be greater than 0',
+        errorCode: OrdersErrorCode.invalidQuantity,
       ));
       return;
     }
@@ -84,7 +89,7 @@ class OrdersCubit extends Cubit<OrdersState> {
     if (pid == null) {
       emit(state.copyWith(
         status: OrdersStatus.failure,
-        errorMessage: 'Please create or select a project first.',
+        errorCode: OrdersErrorCode.noProjectSelected,
       ));
       return;
     }
@@ -101,10 +106,12 @@ class OrdersCubit extends Cubit<OrdersState> {
         items: items,
       ));
     } catch (e) {
+      debugPrint('OrdersCubit.addOrUpdateItem failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: OrdersStatus.failure,
-        errorMessage: 'Failed to update cart item: $e',
+        errorCode: OrdersErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }
@@ -142,10 +149,12 @@ class OrdersCubit extends Cubit<OrdersState> {
         items: items,
       ));
     } catch (e) {
+      debugPrint('OrdersCubit.removeItem failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: OrdersStatus.failure,
-        errorMessage: 'Failed to remove item: $e',
+        errorCode: OrdersErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }
@@ -172,10 +181,12 @@ class OrdersCubit extends Cubit<OrdersState> {
         wilayaDeliveryFee: wilaya?.deliveryFee ?? 24000.0,
       ));
     } catch (e) {
+      debugPrint('OrdersCubit.selectWilaya failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: OrdersStatus.failure,
-        errorMessage: 'Failed to load wilaya: $e',
+        errorCode: OrdersErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }
@@ -197,7 +208,7 @@ class OrdersCubit extends Cubit<OrdersState> {
     if (pid == null || draftId == null || state.isEmpty) {
       emit(state.copyWith(
         status: OrdersStatus.failure,
-        errorMessage: 'Cannot place an empty order',
+        errorCode: OrdersErrorCode.emptyOrder,
       ));
       return;
     }
@@ -230,12 +241,32 @@ class OrdersCubit extends Cubit<OrdersState> {
         orderHistory: history,
         lastPlacedOrderId: draftId,
       ));
+
+      unawaited(_syncOrderAndRefresh(draftId, pid));
     } catch (e) {
+      debugPrint('OrdersCubit.placeOrder failed: $e');
       if (isClosed) return;
+      final lower = e.toString().toLowerCase();
+      final code = lower.contains('unavailable') || lower.contains('not available')
+          ? OrdersErrorCode.deliveryUnavailable
+          : OrdersErrorCode.unexpected;
       emit(state.copyWith(
         status: OrdersStatus.failure,
-        errorMessage: e.toString(),
+        errorCode: code,
+        debugError: e.toString(),
       ));
+    }
+  }
+
+  Future<void> _syncOrderAndRefresh(int orderId, int pid) async {
+    final synced = await _deliveryRepository.syncOrderToBackend(orderId);
+    if (!synced || isClosed) return;
+    try {
+      final history = await _deliveryRepository.getOrderHistory(pid);
+      if (isClosed) return;
+      emit(state.copyWith(orderHistory: history));
+    } catch (e) {
+      debugPrint('OrdersCubit._syncOrderAndRefresh failed: $e');
     }
   }
 

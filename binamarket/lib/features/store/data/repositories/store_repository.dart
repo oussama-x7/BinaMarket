@@ -1,15 +1,33 @@
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'package:binamarket/core/database/db_constants.dart';
 import 'package:binamarket/core/database/db_helper.dart';
+import 'package:binamarket/core/services/api_client.dart';
 import 'package:binamarket/features/store/data/models/store_product_model.dart';
 import 'package:binamarket/features/store/data/models/supplier_model.dart';
 
-class StoreRepository {
-  final DbHelper _dbHelper;
+enum CatalogueSyncStatus { disabled, unchanged, updated, failed }
 
-  StoreRepository({DbHelper? dbHelper})
-      : _dbHelper = dbHelper ?? DbHelper.instance;
+class CatalogueSyncResult {
+  final CatalogueSyncStatus status;
+  final int? version;
+
+  const CatalogueSyncResult(this.status, {this.version});
+
+  bool get updated => status == CatalogueSyncStatus.updated;
+}
+
+class StoreRepository {
+  static const String catalogueVersionPrefKey = 'catalogue_sync_version';
+
+  final DbHelper _dbHelper;
+  final ApiClient _apiClient;
+
+  StoreRepository({DbHelper? dbHelper, ApiClient? apiClient})
+      : _dbHelper = dbHelper ?? DbHelper.instance,
+        _apiClient = apiClient ?? ApiClient();
 
   // --- Store Products ---
 
@@ -244,5 +262,168 @@ class StoreRepository {
     });
 
     await batch.commit(noResult: true);
+  }
+
+  /// Syncs suppliers and products from `GET /catalogue` into local SQLite.
+  ///
+  /// Matches by `remote_id` first, then by `name` (suppliers) or
+  /// `name + supplier_id` (products), updating in place and inserting new rows
+  /// without ever deleting existing rows so `order_items` and calculator FKs
+  /// stay intact. Never throws; returns [CatalogueSyncResult.failed] offline.
+  Future<CatalogueSyncResult> syncCatalogueFromBackend() async {
+    if (!_apiClient.isEnabled) {
+      return const CatalogueSyncResult(CatalogueSyncStatus.disabled);
+    }
+    try {
+      final data = await _apiClient.getJson('/catalogue');
+      final serverVersion = data['version'] as int?;
+      final prefs = await SharedPreferences.getInstance();
+      final lastVersion = prefs.getInt(catalogueVersionPrefKey);
+      if (serverVersion != null && lastVersion == serverVersion) {
+        return CatalogueSyncResult(
+          CatalogueSyncStatus.unchanged,
+          version: serverVersion,
+        );
+      }
+
+      final suppliersRaw = (data['suppliers'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      final productsRaw = (data['products'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
+
+      final db = await _dbHelper.database;
+      final now = DateTime.now().toIso8601String();
+
+      await db.transaction((txn) async {
+        final supplierRemoteToLocal = <String, int>{};
+
+        for (final s in suppliersRaw) {
+          final remoteId = s['remote_id'] as String?;
+          final name = s['name'] as String?;
+          if (remoteId == null || name == null) continue;
+
+          var existing = await txn.query(
+            DbTables.suppliers,
+            columns: [SupplierCols.id],
+            where: '${SupplierCols.remoteId} = ?',
+            whereArgs: [remoteId],
+            limit: 1,
+          );
+          if (existing.isEmpty) {
+            existing = await txn.query(
+              DbTables.suppliers,
+              columns: [SupplierCols.id],
+              where: '${SupplierCols.name} = ?',
+              whereArgs: [name],
+              limit: 1,
+            );
+          }
+
+          final values = <String, Object?>{
+            SupplierCols.remoteId: remoteId,
+            SupplierCols.name: name,
+            SupplierCols.wilayaCode: s['wilaya_code'] as int?,
+            SupplierCols.phone: s['phone'] as String?,
+            SupplierCols.rating: (s['rating'] as num?)?.toDouble(),
+            SupplierCols.isVerified: (s['is_verified'] as int?) ?? 0,
+          };
+
+          if (existing.isNotEmpty) {
+            final localId = existing.first[SupplierCols.id] as int;
+            await txn.update(
+              DbTables.suppliers,
+              values,
+              where: '${SupplierCols.id} = ?',
+              whereArgs: [localId],
+            );
+            supplierRemoteToLocal[remoteId] = localId;
+          } else {
+            values[SupplierCols.createdAt] = now;
+            final localId = await txn.insert(DbTables.suppliers, values);
+            supplierRemoteToLocal[remoteId] = localId;
+          }
+        }
+
+        for (final p in productsRaw) {
+          final remoteId = p['remote_id'] as String?;
+          final name = p['name'] as String?;
+          final category = p['category'] as String?;
+          final unit = p['unit'] as String?;
+          final price = (p['price'] as num?)?.toDouble();
+          if (remoteId == null ||
+              name == null ||
+              category == null ||
+              unit == null ||
+              price == null) {
+            continue;
+          }
+
+          final supplierRemoteId = p['supplier_remote_id'] as String?;
+          final localSupplierId = supplierRemoteId != null
+              ? supplierRemoteToLocal[supplierRemoteId]
+              : null;
+
+          var existing = await txn.query(
+            DbTables.storeProducts,
+            columns: [StoreProductCols.id],
+            where: '${StoreProductCols.remoteId} = ?',
+            whereArgs: [remoteId],
+            limit: 1,
+          );
+          if (existing.isEmpty && localSupplierId != null) {
+            existing = await txn.query(
+              DbTables.storeProducts,
+              columns: [StoreProductCols.id],
+              where:
+                  '${StoreProductCols.name} = ? AND ${StoreProductCols.supplierId} = ?',
+              whereArgs: [name, localSupplierId],
+              limit: 1,
+            );
+          }
+
+          final values = <String, Object?>{
+            StoreProductCols.remoteId: remoteId,
+            StoreProductCols.name: name,
+            StoreProductCols.category: category,
+            StoreProductCols.unit: unit,
+            StoreProductCols.price: price,
+            StoreProductCols.stock: p['stock'] as int?,
+            StoreProductCols.imageUrl: p['image_url'] as String?,
+            StoreProductCols.specBadge: p['spec_badge'] as String?,
+            StoreProductCols.normBadge: p['norm_badge'] as String?,
+            StoreProductCols.updatedLabel: p['updated_label'] as String?,
+            StoreProductCols.deliveryLabel: p['delivery_label'] as String?,
+            StoreProductCols.hasDelivery: (p['has_delivery'] as int?) ?? 1,
+            StoreProductCols.supplierId: localSupplierId,
+          };
+
+          if (existing.isNotEmpty) {
+            final localId = existing.first[StoreProductCols.id] as int;
+            await txn.update(
+              DbTables.storeProducts,
+              values,
+              where: '${StoreProductCols.id} = ?',
+              whereArgs: [localId],
+            );
+          } else {
+            await txn.insert(DbTables.storeProducts, values);
+          }
+        }
+      });
+
+      if (serverVersion != null) {
+        await prefs.setInt(catalogueVersionPrefKey, serverVersion);
+      }
+
+      return CatalogueSyncResult(
+        CatalogueSyncStatus.updated,
+        version: serverVersion,
+      );
+    } catch (e) {
+      debugPrint('StoreRepository.syncCatalogueFromBackend failed: $e');
+      return const CatalogueSyncResult(CatalogueSyncStatus.failed);
+    }
   }
 }

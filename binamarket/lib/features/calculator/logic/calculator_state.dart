@@ -5,6 +5,8 @@ import 'package:binamarket/features/calculator/logic/material_calculator.dart';
 
 enum CalculatorStatus { initial, loading, success, failure }
 
+enum CalculatorErrorCode { none, unexpected }
+
 class CalculatorState extends Equatable {
   final CalculatorStatus status;
   final int? projectId;
@@ -15,7 +17,8 @@ class CalculatorState extends Equatable {
   final List<CalculatorEstimateModel> savedEstimates;
   final bool isSaved;
   final int? lastSavedEstimateId;
-  final String? errorMessage;
+  final CalculatorErrorCode errorCode;
+  final String? debugError;
 
   CalculatorState({
     this.status = CalculatorStatus.initial,
@@ -27,7 +30,8 @@ class CalculatorState extends Equatable {
     this.savedEstimates = const [],
     this.isSaved = false,
     this.lastSavedEstimateId,
-    this.errorMessage,
+    this.errorCode = CalculatorErrorCode.none,
+    this.debugError,
   }) : result = result ??
             MaterialCalculator.calculate(
               areaM2: areaM2,
@@ -54,7 +58,8 @@ class CalculatorState extends Equatable {
     bool? isSaved,
     int? lastSavedEstimateId,
     bool clearLastSavedEstimateId = false,
-    String? errorMessage,
+    CalculatorErrorCode? errorCode,
+    String? debugError,
     bool clearError = false,
   }) {
     return CalculatorState(
@@ -69,7 +74,8 @@ class CalculatorState extends Equatable {
       lastSavedEstimateId: clearLastSavedEstimateId
           ? null
           : (lastSavedEstimateId ?? this.lastSavedEstimateId),
-      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      errorCode: clearError ? CalculatorErrorCode.none : (errorCode ?? this.errorCode),
+      debugError: clearError ? null : (debugError ?? this.debugError),
     );
   }
 
@@ -86,6 +92,7 @@ class CalculatorState extends Equatable {
             .toList(),
         isSaved,
         lastSavedEstimateId,
-        errorMessage,
+        errorCode,
+        debugError,
       ];
 }

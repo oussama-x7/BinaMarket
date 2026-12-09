@@ -1,12 +1,17 @@
-import 'dart:io' show Platform;
+import 'dart:async' show unawaited;
+import 'dart:io' show File, Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:binamarket/core/localization/locale_cubit.dart';
+import 'package:binamarket/core/localization/locale_state.dart';
 import 'package:binamarket/core/locations/locations_repository.dart';
-import 'package:binamarket/core/services/app_state.dart';
+import 'package:binamarket/core/services/api_client.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 import 'package:binamarket/core/theme/colors.dart';
 import 'package:binamarket/core/theme/theme.dart';
 import 'package:binamarket/core/widgets/appHeader.dart';
@@ -18,9 +23,14 @@ import 'package:binamarket/features/delivery/data/repositories/delivery_reposito
 import 'package:binamarket/features/delivery/logic/delivery_cubit.dart';
 import 'package:binamarket/features/delivery/logic/delivery_state.dart';
 import 'package:binamarket/features/delivery/presentation/screens/delivery_screen.dart';
+import 'package:binamarket/features/notifications/data/repositories/notifications_repository.dart';
+import 'package:binamarket/features/notifications/logic/notifications_cubit.dart';
 import 'package:binamarket/features/notifications/presentation/screens/notification.dart';
+import 'package:binamarket/features/premium/data/repositories/premium_repository.dart';
+import 'package:binamarket/features/premium/logic/premium_cubit.dart';
 import 'package:binamarket/features/premium/presentation/screens/premiumScreen.dart';
 import 'package:binamarket/features/profile/data/repositories/profile_repository.dart';
+import 'package:binamarket/features/profile/logic/profile_cubit.dart';
 import 'package:binamarket/features/profile/presentation/screens/ProfileScreen.dart';
 import 'package:binamarket/features/projects/data/repositories/projects_repository.dart';
 import 'package:binamarket/features/projects/logic/projects_cubit.dart';
@@ -28,6 +38,7 @@ import 'package:binamarket/features/projects/presentation/screens/createProject.
 import 'package:binamarket/features/projects/presentation/screens/trackProject.dart';
 import 'package:binamarket/features/store/data/repositories/store_repository.dart';
 import 'package:binamarket/features/store/logic/store_cubit.dart';
+import 'package:binamarket/features/store/logic/store_state.dart';
 import 'package:binamarket/features/store/presentation/screens/storeScreen.dart';
 import 'package:binamarket/features/welcome/presentation/screens/welcomeScreen.dart';
 
@@ -48,19 +59,12 @@ class BinaMarketApp extends StatefulWidget {
 }
 
 class _BinaMarketAppState extends State<BinaMarketApp> {
-  final AppState _appState = AppState();
   final GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
-
-  @override
-  void dispose() {
-    _appState.dispose();
-    super.dispose();
-  }
 
   void _openAuth({required bool startOnRegister}) {
     _navKey.currentState?.push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => LoginScreen(
+        builder: (loginCtx) => LoginScreen(
           startOnRegister: startOnRegister,
           onAuthenticated:
               ({
@@ -69,16 +73,18 @@ class _BinaMarketAppState extends State<BinaMarketApp> {
                 String? wilaya,
                 String? commune,
               }) {
-                _appState.updateUserFromAuth(
-                  name: name,
-                  contact: contact,
-                  wilaya: wilaya,
-                  communeName: commune,
-                );
+                final wilayaCode = wilaya != null
+                    ? int.tryParse(wilaya.split(' - ').first.trim())
+                    : null;
+                loginCtx.read<ProfileCubit>().signInOrRegister(
+                      name: name,
+                      contact: contact,
+                      wilayaCode: wilayaCode,
+                      communeName: commune,
+                    );
                 _navKey.currentState?.pushAndRemoveUntil<void>(
                   MaterialPageRoute<void>(
                     builder: (_) => MainAppShell(
-                      appState: _appState,
                       onLogout: _logoutToWelcome,
                     ),
                   ),
@@ -106,6 +112,9 @@ class _BinaMarketAppState extends State<BinaMarketApp> {
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
+        RepositoryProvider<ApiClient>(
+          create: (_) => ApiClient(),
+        ),
         RepositoryProvider<LocationsRepository>(
           create: (_) => LocationsRepository(),
         ),
@@ -119,16 +128,34 @@ class _BinaMarketAppState extends State<BinaMarketApp> {
           create: (_) => CalculatorRepository(),
         ),
         RepositoryProvider<StoreRepository>(
-          create: (_) => StoreRepository(),
+          create: (ctx) => StoreRepository(
+            apiClient: ctx.read<ApiClient>(),
+          ),
         ),
         RepositoryProvider<DeliveryRepository>(
           create: (ctx) => DeliveryRepository(
             locationsRepository: ctx.read<LocationsRepository>(),
+            apiClient: ctx.read<ApiClient>(),
           ),
+        ),
+        RepositoryProvider<NotificationsRepository>(
+          create: (_) => NotificationsRepository(),
+        ),
+        RepositoryProvider<PremiumRepository>(
+          create: (_) => PremiumRepository(),
         ),
       ],
       child: MultiBlocProvider(
         providers: [
+          BlocProvider<LocaleCubit>(
+            create: (_) => LocaleCubit()..init(),
+          ),
+          BlocProvider<ProfileCubit>(
+            create: (ctx) => ProfileCubit(
+              profileRepository: ctx.read<ProfileRepository>(),
+              locationsRepository: ctx.read<LocationsRepository>(),
+            )..init(),
+          ),
           BlocProvider<ProjectsCubit>(
             create: (ctx) => ProjectsCubit(
               projectsRepository: ctx.read<ProjectsRepository>(),
@@ -136,19 +163,50 @@ class _BinaMarketAppState extends State<BinaMarketApp> {
             )..init(),
           ),
           BlocProvider<MarketplaceCubit>(
-            create: (ctx) => MarketplaceCubit(
-              storeRepository: ctx.read<StoreRepository>(),
-            )..loadCatalogue(),
+            create: (ctx) {
+              final deliveryRepo = ctx.read<DeliveryRepository>();
+              final cubit = MarketplaceCubit(
+                storeRepository: ctx.read<StoreRepository>(),
+              );
+              unawaited(
+                cubit.loadCatalogue().then(
+                      (_) => deliveryRepo.retryUnsyncedPlacedOrders(),
+                    ),
+              );
+              return cubit;
+            },
+          ),
+          BlocProvider<NotificationsCubit>(
+            create: (ctx) => NotificationsCubit(
+              notificationsRepository: ctx.read<NotificationsRepository>(),
+              profileRepository: ctx.read<ProfileRepository>(),
+            )..loadNotifications(),
+          ),
+          BlocProvider<PremiumCubit>(
+            create: (ctx) => PremiumCubit(
+              premiumRepository: ctx.read<PremiumRepository>(),
+              profileRepository: ctx.read<ProfileRepository>(),
+            )..loadPremium(),
           ),
         ],
-        child: MaterialApp(
-          navigatorKey: _navKey,
-          debugShowCheckedModeBanner: false,
-          title: 'BinaMarket',
-          theme: AppTheme.light(),
-          home: WelcomeScreen(
-            onGetStarted: () => _openAuth(startOnRegister: true),
-            onLogin: () => _openAuth(startOnRegister: false),
+        child: BlocBuilder<LocaleCubit, LocaleState>(
+          builder: (context, localeState) => MaterialApp(
+            navigatorKey: _navKey,
+            debugShowCheckedModeBanner: false,
+            locale: localeState.locale,
+            supportedLocales: LocaleCubit.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            onGenerateTitle: (ctx) => AppLocalizations.of(ctx).appTitle,
+            theme: AppTheme.light(),
+            home: WelcomeScreen(
+              onGetStarted: () => _openAuth(startOnRegister: true),
+              onLogin: () => _openAuth(startOnRegister: false),
+            ),
           ),
         ),
       ),
@@ -157,12 +215,10 @@ class _BinaMarketAppState extends State<BinaMarketApp> {
 }
 
 class MainAppShell extends StatefulWidget {
-  final AppState appState;
   final VoidCallback onLogout;
 
   const MainAppShell({
     super.key,
-    required this.appState,
     required this.onLogout,
   });
 
@@ -193,7 +249,7 @@ class _MainAppShellState extends State<MainAppShell> {
   }
 
   void _openNotifications() {
-    widget.appState.clearUnreadNotifications();
+    context.read<NotificationsCubit>().markAllAsRead();
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
@@ -264,6 +320,15 @@ class _MainAppShellState extends State<MainAppShell> {
   @override
   Widget build(BuildContext context) {
     final projectsState = context.watch<ProjectsCubit>().state;
+    final unreadCount =
+        context.select((NotificationsCubit c) => c.state.unreadCount);
+    final profileImagePath = context.select(
+      (ProfileCubit c) => c.state.user?.profileImagePath,
+    );
+    final profileImage = (profileImagePath != null && profileImagePath.isNotEmpty)
+        ? File(profileImagePath)
+        : null;
+
     return BlocProvider<OrdersCubit>(
       key: ValueKey(projectsState.selectedProjectId),
       create: (ctx) => OrdersCubit(
@@ -273,115 +338,93 @@ class _MainAppShellState extends State<MainAppShell> {
       )..loadCart(
           defaultWilayaCode: projectsState.selectedProject?.wilayaCode,
         ),
-      child: Builder(
-        builder: (shellContext) {
-          return ListenableBuilder(
-            listenable: widget.appState,
-            builder: (context, _) {
-              final showHeader = _currentTab != 3; // Profile has its own header
-              final selectedSummary = projectsState.selectedSummary;
+      child: BlocListener<MarketplaceCubit, MarketplaceState>(
+        listenWhen: (prev, curr) => prev.syncVersion != curr.syncVersion,
+        listener: (shellContext, _) {
+          shellContext.read<OrdersCubit>().loadCart(
+                defaultWilayaCode: projectsState.selectedProject?.wilayaCode,
+              );
+        },
+        child: Builder(
+          builder: (shellContext) {
+          final showHeader = _currentTab != 3; // Profile has its own header
+          final selectedSummary = projectsState.selectedSummary;
 
-              return Scaffold(
-                backgroundColor: AppColors.surface,
-                appBar: showHeader
-                    ? StitchAppHeader(
-                        projects: projectsState.projects,
-                        activeProject: projectsState.selectedProject,
-                        onSelectProject: (id) =>
-                            shellContext.read<ProjectsCubit>().selectProject(id),
-                        onCreateProject: _openCreateProject,
-                        onNotificationsTap: _openNotifications,
-                        onProfileTap: () => _selectTab(3),
-                        unreadCount: widget.appState.unreadNotifications,
-                        profileImage: widget.appState.profileImage,
-                      )
-                    : null,
-                floatingActionButton: _currentTab == 1
-                    ? BlocSelector<OrdersCubit, OrdersState, int>(
-                        selector: (s) => s.itemCount,
-                        builder: (context, itemCount) =>
-                            FloatingActionButton.extended(
-                          onPressed: () => _openDelivery(shellContext),
-                          backgroundColor: AppColors.casbah,
-                          foregroundColor: AppColors.white,
-                          icon: const Icon(Icons.local_shipping_outlined),
-                          label: Text(
-                            itemCount > 0
-                                ? 'Cart & Delivery ($itemCount)'
-                                : 'Cart & Delivery',
-                          ),
-                        ),
-                      )
-                    : null,
-                body: IndexedStack(
-                  index: _currentTab,
-                  children: [
-                    TrackProjectScreen(
-                      onCreateProject: _openCreateProject,
-                      onOpenCalculator: _openCalculator,
-                      onOpenMarket: () => _selectTab(1),
-                    ),
-                    MediaQuery.removePadding(
-                      context: context,
-                      removeTop: true,
-                      child: const StoreScreen(),
-                    ),
-                    MediaQuery.removePadding(
-                      context: context,
-                      removeTop: true,
-                      child: PremiumScreen(
-                        onProjectTap: () => _selectTab(0),
-                        onMarketTap: () => _selectTab(1),
-                        onProfileTap: () => _selectTab(3),
-                        onNotificationsTap: _openNotifications,
+          return Scaffold(
+            backgroundColor: AppColors.surface,
+            appBar: showHeader
+                ? StitchAppHeader(
+                    projects: projectsState.projects,
+                    activeProject: projectsState.selectedProject,
+                    onSelectProject: (id) =>
+                        shellContext.read<ProjectsCubit>().selectProject(id),
+                    onCreateProject: _openCreateProject,
+                    onNotificationsTap: _openNotifications,
+                    onProfileTap: () => _selectTab(3),
+                    unreadCount: unreadCount,
+                    profileImage: profileImage,
+                  )
+                : null,
+            floatingActionButton: _currentTab == 1
+                ? BlocSelector<OrdersCubit, OrdersState, int>(
+                    selector: (s) => s.itemCount,
+                    builder: (context, itemCount) =>
+                        FloatingActionButton.extended(
+                      onPressed: () => _openDelivery(shellContext),
+                      backgroundColor: AppColors.casbah,
+                      foregroundColor: AppColors.white,
+                      icon: const Icon(Icons.local_shipping_outlined),
+                      label: Text(
+                        itemCount > 0
+                            ? 'Cart & Delivery ($itemCount)'
+                            : 'Cart & Delivery',
                       ),
                     ),
-                    ProfileScreen(
-                      initialFullName: widget.appState.fullName,
-                      initialPhone: widget.appState.phone,
-                      initialEmail: widget.appState.email,
-                      initialWilaya: widget.appState.wilayaLabel,
-                      initialCommune: widget.appState.commune,
-                      activeProjectsCount: projectsState.projects.length,
-                      activeProjectSummary: selectedSummary == null
-                          ? 'No active project yet'
-                          : '${selectedSummary.project.name} (${selectedSummary.activePhaseName ?? 'Active'})',
-                      onMyProjects: () => _selectTab(0),
-                      onNewProject: _openCreateProject,
-                      onOrdersAndQuotes: () => _openDelivery(shellContext),
-                      onLogout: widget.onLogout,
-                      onProfileUpdated:
-                          ({
-                            required String fullName,
-                            required String phone,
-                            required String email,
-                            required String address,
-                            required String wilayaLabel,
-                            required String commune,
-                            dynamic profileImage,
-                          }) {
-                            widget.appState.updateProfile(
-                              newFullName: fullName,
-                              newPhone: phone,
-                              newEmail: email,
-                              newAddress: address,
-                              newWilayaLabel: wilayaLabel,
-                              newCommune: commune,
-                              newProfileImage: profileImage,
-                            );
-                          },
-                    ),
-                  ],
+                  )
+                : null,
+            body: IndexedStack(
+              index: _currentTab,
+              children: [
+                TrackProjectScreen(
+                  onCreateProject: _openCreateProject,
+                  onOpenCalculator: _openCalculator,
+                  onOpenMarket: () => _selectTab(1),
                 ),
-                bottomNavigationBar: StitchBottomNavBar(
-                  currentIndex: _currentTab,
-                  onTap: _selectTab,
+                MediaQuery.removePadding(
+                  context: context,
+                  removeTop: true,
+                  child: const StoreScreen(),
                 ),
-              );
-            },
+                MediaQuery.removePadding(
+                  context: context,
+                  removeTop: true,
+                  child: PremiumScreen(
+                    onProjectTap: () => _selectTab(0),
+                    onMarketTap: () => _selectTab(1),
+                    onProfileTap: () => _selectTab(3),
+                    onNotificationsTap: _openNotifications,
+                  ),
+                ),
+                ProfileScreen(
+                  activeProjectsCount: projectsState.projects.length,
+                  activeProjectSummary: selectedSummary == null
+                      ? 'No active project yet'
+                      : '${selectedSummary.project.name} (${selectedSummary.activePhaseName ?? 'Active'})',
+                  onMyProjects: () => _selectTab(0),
+                  onNewProject: _openCreateProject,
+                  onOrdersAndQuotes: () => _openDelivery(shellContext),
+                  onLogout: widget.onLogout,
+                ),
+              ],
+            ),
+            bottomNavigationBar: StitchBottomNavBar(
+              currentIndex: _currentTab,
+              onTap: _selectTab,
+            ),
           );
         },
       ),
-    );
+    ),
+  );
   }
 }

@@ -151,11 +151,11 @@ void main() {
 
     await calcCubit.deleteEstimate(99999);
     expect(calcCubit.state.status, CalculatorStatus.failure);
-    expect(calcCubit.state.errorMessage, isNotNull);
+    expect(calcCubit.state.errorCode, CalculatorErrorCode.unexpected);
 
     await calcCubit.saveEstimate(projectId: 99999);
     expect(calcCubit.state.status, CalculatorStatus.failure);
-    expect(calcCubit.state.errorMessage, isNotNull);
+    expect(calcCubit.state.errorCode, CalculatorErrorCode.unexpected);
 
     await calcCubit.close();
   });

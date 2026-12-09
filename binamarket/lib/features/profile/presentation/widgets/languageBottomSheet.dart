@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:binamarket/core/localization/locale_cubit.dart';
 import 'package:binamarket/core/theme/colors.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class Languagebottomsheet extends StatefulWidget {
-  final String currentLanguage;
-  final ValueChanged<String> onLanguageChanged;
-
-  const Languagebottomsheet({
-    super.key,
-    required this.currentLanguage,
-    required this.onLanguageChanged,
-  });
+  const Languagebottomsheet({super.key});
 
   @override
   State<Languagebottomsheet> createState() => _LanguageBottomSheetState();
@@ -22,12 +18,13 @@ class _LanguageBottomSheetState extends State<Languagebottomsheet> {
   @override
   void initState() {
     super.initState();
-    _selectedLanguage = widget.currentLanguage;
+    _selectedLanguage = context.read<LocaleCubit>().state.languageCode;
   }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       decoration: const BoxDecoration(
@@ -62,7 +59,7 @@ class _LanguageBottomSheetState extends State<Languagebottomsheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Choose Language',
+                      l10n.langChooseTitle,
                       style: textTheme.headlineMedium?.copyWith(
                         fontSize: 20,
                         color: AppColors.onSurface,
@@ -72,7 +69,7 @@ class _LanguageBottomSheetState extends State<Languagebottomsheet> {
                     const SizedBox(height: 2),
 
                     Text(
-                      'Select the display language',
+                      l10n.langChooseSubtitle,
                       style: textTheme.bodySmall?.copyWith(
                         color: AppColors.muted,
                       ),
@@ -102,7 +99,7 @@ class _LanguageBottomSheetState extends State<Languagebottomsheet> {
 
             _LanguageOption(
               label: 'English',
-              subtitle: 'Default (LTR reading direction)',
+              subtitle: l10n.langEnglishSubtitle,
               code: 'en',
               isSelected: _selectedLanguage == 'en',
               onTap: () => setState(() => _selectedLanguage = 'en'),
@@ -112,7 +109,7 @@ class _LanguageBottomSheetState extends State<Languagebottomsheet> {
 
             _LanguageOption(
               label: "Français",
-              subtitle: 'french language (LTR)',
+              subtitle: l10n.langFrenchSubtitle,
               code: 'fr',
               isSelected: _selectedLanguage == 'fr',
               onTap: () => setState(() => _selectedLanguage = 'fr'),
@@ -122,7 +119,7 @@ class _LanguageBottomSheetState extends State<Languagebottomsheet> {
 
             _LanguageOption(
               label: "العربية (Algeria)",
-              subtitle: 'Right-to-left reading (RTL)',
+              subtitle: l10n.langArabicSubtitle,
               code: 'ar',
               isSelected: _selectedLanguage == 'ar',
               onTap: () => setState(() => _selectedLanguage = 'ar'),
@@ -134,7 +131,7 @@ class _LanguageBottomSheetState extends State<Languagebottomsheet> {
               height: 48,
               child: ElevatedButton(
                 onPressed: () {
-                  widget.onLanguageChanged(_selectedLanguage);
+                  context.read<LocaleCubit>().setLocale(_selectedLanguage);
                   Navigator.pop(context);
                 },
 
@@ -146,7 +143,7 @@ class _LanguageBottomSheetState extends State<Languagebottomsheet> {
                 ),
 
                 child: Text(
-                  'apply Changes',
+                  l10n.langApplyChanges,
                   style: textTheme.labelLarge?.copyWith(
                     color: AppColors.white,
                     fontWeight: FontWeight.w600,
@@ -236,7 +233,7 @@ class _LanguageOption extends StatelessWidget {
                 ),
 
                 child: Text(
-                  'Active',
+                  AppLocalizations.of(context).langActive,
                   style: textTheme.labelMedium?.copyWith(
                     color: AppColors.terracottaDeep,
                     fontWeight: FontWeight.w700,

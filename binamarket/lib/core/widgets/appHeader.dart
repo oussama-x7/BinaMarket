@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:binamarket/core/theme/colors.dart';
 import 'package:binamarket/features/projects/data/models/projects_model.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class StitchAppHeader extends StatelessWidget implements PreferredSizeWidget {
   final List<ProjectModel> projects;
@@ -33,6 +34,7 @@ class StitchAppHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       decoration: BoxDecoration(
@@ -91,17 +93,17 @@ class StitchAppHeader extends StatelessWidget implements PreferredSizeWidget {
                               ),
                             ),
                             const PopupMenuDivider(),
-                            const PopupMenuItem<int>(
+                            PopupMenuItem<int>(
                               value: -1,
                               child: Row(
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     Icons.add_circle_outline,
                                     size: 18,
                                     color: AppColors.terracotta,
                                   ),
-                                  SizedBox(width: 8),
-                                  Text('+ New Project'),
+                                  const SizedBox(width: 8),
+                                  Text(l10n.headerNewProject),
                                 ],
                               ),
                             ),
@@ -126,7 +128,7 @@ class StitchAppHeader extends StatelessWidget implements PreferredSizeWidget {
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
-                                    activeProject?.name ?? 'No Projects Yet',
+                                    activeProject?.name ?? l10n.headerNoProjectsYet,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: textTheme.titleSmall?.copyWith(
@@ -180,12 +182,12 @@ class StitchAppHeader extends StatelessWidget implements PreferredSizeWidget {
                         color: AppColors.muted,
                         size: 22,
                       ),
-                      tooltip: 'Notifications',
+                      tooltip: l10n.headerNotificationsTooltip,
                     ),
                     if (unreadCount > 0)
-                      Positioned(
+                      PositionedDirectional(
                         top: 10,
-                        right: 10,
+                        end: 10,
                         child: Container(
                           width: 9,
                           height: 9,

@@ -1,13 +1,17 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:binamarket/core/theme/colors.dart';
 import 'package:binamarket/core/constants/algeria_wilayas.dart';
 import 'package:binamarket/features/profile/logic/informationPersonalLogic.dart';
+import 'package:binamarket/features/profile/logic/profile_cubit.dart';
+import 'package:binamarket/features/profile/logic/profile_state.dart';
 import 'package:binamarket/features/profile/presentation/widgets/PrivacyNoticeCard.dart';
 import 'package:binamarket/features/profile/presentation/widgets/personalInfoField.dart';
 import 'package:binamarket/features/profile/presentation/widgets/personalInfoHeader.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class InformationPersonalScreen extends StatefulWidget {
   final String initialFullName;
@@ -40,14 +44,32 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
   @override
   void initState() {
     super.initState();
+    final profileState = context.read<ProfileCubit>().state;
+    final user = profileState.user;
+    String? wilayaLabel = widget.initialWilayaLabel;
+    if (wilayaLabel == null && user?.wilayaCode != null) {
+      for (final w in algeriaWilayas) {
+        if (int.tryParse(w.code) == user!.wilayaCode) {
+          wilayaLabel = w.displayLabel;
+          break;
+        }
+      }
+    }
+    File? imageFile = widget.initialProfileImage;
+    if (imageFile == null &&
+        user?.profileImagePath != null &&
+        user!.profileImagePath!.isNotEmpty) {
+      imageFile = File(user.profileImagePath!);
+    }
+
     _logic = InformationPersonalLogic(
-      initialFullName: widget.initialFullName,
-      initialPhone: widget.initialPhone,
-      initialEmail: widget.initialEmail,
-      initialAddress: widget.initialAddress,
-      initialWilayaLabel: widget.initialWilayaLabel,
-      initialCommune: widget.initialCommune,
-      initialProfileImage: widget.initialProfileImage,
+      initialFullName: user?.name ?? widget.initialFullName,
+      initialPhone: user?.phone ?? widget.initialPhone,
+      initialEmail: user?.email ?? widget.initialEmail,
+      initialAddress: user?.address ?? widget.initialAddress,
+      initialWilayaLabel: wilayaLabel,
+      initialCommune: profileState.communeName ?? widget.initialCommune,
+      initialProfileImage: imageFile,
     );
   }
 
@@ -59,32 +81,55 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
 
   void _onSave() {
     if (!_logic.saveChanges()) return;
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.mineral,
-          content: Text('Personal information updated successfully.'),
-        ),
-      );
-    Navigator.maybePop(context, {
-      'fullName': _logic.fullName,
-      'phone': _logic.phoneController.text.trim(),
-      'email': _logic.emailController.text.trim(),
-      'address': _logic.addressController.text.trim(),
-      'wilaya': _logic.selectedWilaya.displayLabel,
-      'commune': _logic.selectedCommune ?? '',
-      'profileImage': _logic.profileImage,
-    });
+    context.read<ProfileCubit>().updateProfile(
+          name: _logic.fullName,
+          email: _logic.emailController.text.trim(),
+          phone: _logic.phoneController.text.trim(),
+          wilayaCode: int.tryParse(_logic.selectedWilaya.code),
+          communeName: _logic.selectedCommune,
+          address: _logic.addressController.text.trim(),
+          profileImagePath: _logic.profileImage?.path,
+        );
   }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
-    return Scaffold(
+    return BlocConsumer<ProfileCubit, ProfileState>(
+      listenWhen: (prev, curr) =>
+          (curr.action == ProfileAction.updated &&
+              prev.action != ProfileAction.updated) ||
+          (curr.status == ProfileStatus.failure &&
+              curr.errorCode != ProfileErrorCode.none &&
+              curr.errorCode != prev.errorCode),
+      listener: (context, state) {
+        if (state.action == ProfileAction.updated) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                behavior: SnackBarBehavior.floating,
+                backgroundColor: AppColors.mineral,
+                content: Text(l10n.personalInfoUpdated),
+              ),
+            );
+          Navigator.maybePop(context);
+        } else if (state.status == ProfileStatus.failure) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                behavior: SnackBarBehavior.floating,
+                backgroundColor: AppColors.mineral,
+                content: Text(l10n.personalInfoUpdateFailed),
+              ),
+            );
+        }
+      },
+      builder: (context, profileState) {
+        return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppBar(
         leading: IconButton(
@@ -92,12 +137,12 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
           onPressed: () => Navigator.maybePop(context),
         ),
         title: Text(
-          'Personal Information',
+          l10n.personalInfoTitle,
           style: textTheme.headlineSmall?.copyWith(fontSize: 18),
         ),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 16),
+            padding: const EdgeInsetsDirectional.only(end: 16),
             child: Image.asset(
               'assets/data/images/logo.png',
               height: 28,
@@ -134,12 +179,12 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           PersonalInfoField(
-                            label: "Full Name",
+                            label: l10n.personalInfoFullNameLabel,
                             controller: _logic.fullNameController,
                             trailingIcon: Icons.person,
                             validator: (value) {
                               if (value == null || value.trim().isEmpty) {
-                                return 'Please Enter your full name ';
+                                return l10n.personalInfoFullNameError;
                               }
                               return null;
                             },
@@ -148,7 +193,7 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
                           const SizedBox(height: 16),
 
                           PersonalInfoField(
-                            label: "Phone Number (+213)",
+                            label: l10n.personalInfoPhoneLabel,
                             controller: _logic.phoneController,
                             keyboardType: TextInputType.phone,
                             trailingWidget: Container(
@@ -171,7 +216,7 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
                                   const SizedBox(width: 4),
 
                                   Text(
-                                    'Verified',
+                                    l10n.deliveryVerified,
                                     style: textTheme.labelSmall?.copyWith(
                                       color: const Color(0xFF784C1A),
                                       fontWeight: FontWeight.w700,
@@ -185,7 +230,7 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
                           const SizedBox(height: 16),
 
                           PersonalInfoField(
-                            label: 'Email Address',
+                            label: l10n.personalInfoEmailLabel,
                             controller: _logic.emailController,
                             keyboardType: TextInputType.emailAddress,
                             trailingIcon: Icons.email,
@@ -205,7 +250,7 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
                           const SizedBox(height: 16),
 
                           PersonalInfoField(
-                            label: 'Default Site / Address',
+                            label: l10n.personalInfoAddressLabel,
                             controller: _logic.addressController,
                             trailingIcon: Icons.foundation,
                           ),
@@ -234,7 +279,7 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
                               onPressed: _onSave,
                               icon: const Icon(Icons.save, size: 18),
                               label: Text(
-                                'Save Changes',
+                                l10n.personalInfoSaveChanges,
                                 style: textTheme.labelLarge?.copyWith(
                                   color: AppColors.white,
                                   fontWeight: FontWeight.w600,
@@ -258,7 +303,7 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
                                 shape: const StadiumBorder(),
                               ),
                               child: Text(
-                                'Cancel',
+                                l10n.commonCancel,
                                 style: textTheme.labelMedium?.copyWith(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.w600,
@@ -276,6 +321,8 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
           },
         ),
       ),
+    );
+      },
     );
   }
 
@@ -297,7 +344,7 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
         isExpanded: true,
         icon: const Icon(Icons.expand_more, color: AppColors.outline, size: 18),
         decoration: InputDecoration(
-          labelText: 'Wilaya',
+          labelText: AppLocalizations.of(context).loginWilayaHint,
           labelStyle: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
           floatingLabelStyle: textTheme.labelMedium?.copyWith(
             color: AppColors.primary,
@@ -349,7 +396,7 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
         isExpanded: true,
         icon: const Icon(Icons.expand_more, color: AppColors.outline, size: 18),
         decoration: InputDecoration(
-          labelText: 'Commune',
+          labelText: AppLocalizations.of(context).loginCommuneHint,
           labelStyle: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
           floatingLabelStyle: textTheme.labelMedium?.copyWith(
             color: AppColors.primary,

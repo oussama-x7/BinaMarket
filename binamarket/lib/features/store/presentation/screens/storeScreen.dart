@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:binamarket/core/constants/algeria_wilayas.dart';
+import 'package:binamarket/core/localization/display_labels.dart';
 import 'package:binamarket/core/theme/colors.dart';
 import 'package:binamarket/features/delivery/logic/delivery_cubit.dart';
 import 'package:binamarket/features/delivery/logic/delivery_state.dart';
@@ -13,6 +14,7 @@ import 'package:binamarket/features/store/logic/store_state.dart';
 import 'package:binamarket/features/store/presentation/widgets/storeCategoryGrid.dart';
 import 'package:binamarket/features/store/presentation/widgets/storeFilterSheet.dart';
 import 'package:binamarket/features/store/presentation/widgets/storeProductCard.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class StoreScreen extends StatefulWidget {
   const StoreScreen({super.key});
@@ -70,10 +72,11 @@ class _StoreScreenState extends State<StoreScreen> {
   }
 
   Future<void> _onAddToCart(StoreProductModel product) async {
+    final l10n = AppLocalizations.of(context);
     final selectedProjectId =
         context.read<ProjectsCubit>().state.selectedProjectId;
     if (selectedProjectId == null || product.id == null) {
-      _showSnackBar('Please create or select a project first.');
+      _showSnackBar(l10n.storeSelectProjectFirst);
       return;
     }
 
@@ -86,7 +89,7 @@ class _StoreScreenState extends State<StoreScreen> {
     await ordersCubit.addOrUpdateItem(product.id!, nextQty);
     if (!mounted) return;
     final count = ordersCubit.state.itemCount;
-    _showSnackBar('Added ${product.name} to cart ($count items).');
+    _showSnackBar(l10n.storeAddedToCart(product.name, count));
   }
 
   void _showSnackBar(String message) {
@@ -141,6 +144,7 @@ class _StoreScreenState extends State<StoreScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final selectedProject =
         context.select((ProjectsCubit c) => c.state.selectedProject);
     final ordersLoading = context.select(
@@ -150,10 +154,10 @@ class _StoreScreenState extends State<StoreScreen> {
     final String deliveryBannerText;
     if (selectedProject != null) {
       final wCode = (selectedProject.wilayaCode ?? 0).toString().padLeft(2, '0');
-      final wName = _wilayaNameByCode[selectedProject.wilayaCode] ?? 'Algeria';
-      deliveryBannerText = 'Wilaya $wCode – $wName (${selectedProject.name})';
+      final wName = _wilayaNameByCode[selectedProject.wilayaCode] ?? l10n.commonAlgeria;
+      deliveryBannerText = l10n.storeDeliveryBanner(wCode, wName, selectedProject.name);
     } else {
-      deliveryBannerText = 'Select or create a project for delivery';
+      deliveryBannerText = l10n.storeNoProjectBanner;
     }
 
     return Scaffold(
@@ -163,15 +167,15 @@ class _StoreScreenState extends State<StoreScreen> {
           listenWhen: (prev, curr) =>
               prev.externalFilterVersion != curr.externalFilterVersion ||
               (curr.status == MarketplaceStatus.failure &&
-                  curr.errorMessage != null &&
-                  curr.errorMessage != prev.errorMessage),
+                  curr.errorCode != MarketplaceErrorCode.none &&
+                  curr.errorCode != prev.errorCode),
           listener: (context, state) {
             if (_searchController.text != state.searchQuery) {
               _searchController.text = state.searchQuery;
             }
             if (state.status == MarketplaceStatus.failure &&
-                state.errorMessage != null) {
-              _showSnackBar(state.errorMessage!);
+                state.errorCode != MarketplaceErrorCode.none) {
+              _showSnackBar(l10n.errorGeneric);
             }
           },
           builder: (context, state) {
@@ -224,7 +228,7 @@ class _StoreScreenState extends State<StoreScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'ACTIVE DELIVERY TO',
+                                l10n.storeActiveDeliveryTo,
                                 style: textTheme.labelSmall?.copyWith(
                                   color: AppColors.muted,
                                   fontWeight: FontWeight.w700,
@@ -259,7 +263,7 @@ class _StoreScreenState extends State<StoreScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  'Change',
+                                  l10n.storeChange,
                                   style: textTheme.labelMedium?.copyWith(
                                     color: AppColors.casbah,
                                     fontWeight: FontWeight.w600,
@@ -311,7 +315,7 @@ class _StoreScreenState extends State<StoreScreen> {
                             ),
                             decoration: InputDecoration(
                               border: InputBorder.none,
-                              hintText: 'Cement, bricks, steel...',
+                              hintText: l10n.storeSearchHint,
                               hintStyle: textTheme.bodyMedium?.copyWith(
                                 color: AppColors.muted,
                               ),
@@ -378,8 +382,8 @@ class _StoreScreenState extends State<StoreScreen> {
                           textColor: AppColors.white,
                           icon: Icons.filter_list,
                           label: filterCount > 0
-                              ? 'Filters ($filterCount)'
-                              : 'Filters',
+                              ? l10n.storeFiltersCount(filterCount)
+                              : l10n.storeFilters,
                           onTap: () => _openFilterSheet(state),
                         ),
                         const SizedBox(width: 8),
@@ -389,8 +393,8 @@ class _StoreScreenState extends State<StoreScreen> {
                           textColor: AppColors.onSurface,
                           icon: Icons.unfold_more,
                           label: state.sortAscending
-                              ? 'Sort: Price ↑'
-                              : 'Sort: Price ↓',
+                              ? l10n.storeSortPriceAsc
+                              : l10n.storeSortPriceDesc,
                           onTap: cubit.toggleSort,
                         ),
                         const SizedBox(width: 8),
@@ -403,7 +407,7 @@ class _StoreScreenState extends State<StoreScreen> {
                               ? const Color(0xFF2C1600)
                               : AppColors.muted,
                           icon: Icons.check_circle,
-                          label: 'In Stock',
+                          label: l10n.storeInStock,
                           onTap: cubit.toggleInStockOnly,
                         ),
                         if (state.selectedCategoryId != null) ...[
@@ -413,7 +417,10 @@ class _StoreScreenState extends State<StoreScreen> {
                             bgColor: AppColors.surfaceHigh,
                             textColor: AppColors.primary,
                             icon: Icons.close,
-                            label: state.selectedCategoryId!.toUpperCase(),
+                            label: DisplayLabels.storeCategory(
+                              context,
+                              state.selectedCategoryId!,
+                            ),
                             onTap: () =>
                                 cubit.toggleCategory(state.selectedCategoryId!),
                           ),
@@ -433,8 +440,11 @@ class _StoreScreenState extends State<StoreScreen> {
                       final stockCount = p.stock ?? 0;
                       final inStock = stockCount > 0;
                       final stockLabel = inStock
-                          ? 'In stock ($stockCount ${p.unit ?? 'units'})'
-                          : 'Temporarily out';
+                          ? l10n.storeInStockCount(
+                              stockCount,
+                              p.unit ?? l10n.storeUnitFallback,
+                            )
+                          : l10n.storeTempOut;
 
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
@@ -450,11 +460,11 @@ class _StoreScreenState extends State<StoreScreen> {
                           title: p.name,
                           supplierName: state.supplierNameFor(p),
                           isVerifiedSupplier: state.isVerifiedFor(p),
-                          priceText: StoreUiHelpers.formatPrice(p.price),
-                          unitText: 'DA / ${p.unit ?? 'unit'}',
+                          priceText: DisplayLabels.formatNumber(context, p.price),
+                          unitText: '${l10n.currencyDa} / ${p.unit ?? l10n.storeUnitSingleFallback}',
                           inStock: inStock,
                           stockLabel: stockLabel,
-                          deliveryLabel: p.deliveryLabel ?? 'Delivery available',
+                          deliveryLabel: p.deliveryLabel ?? l10n.storeDeliveryAvailable,
                           onAddToCart:
                               ordersLoading ? () {} : () => _onAddToCart(p),
                         ),
@@ -511,6 +521,7 @@ class _StoreScreenState extends State<StoreScreen> {
   }
 
   Widget _buildEmptyState(TextTheme textTheme, MarketplaceCubit cubit) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
@@ -534,7 +545,7 @@ class _StoreScreenState extends State<StoreScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            'No matching materials',
+            l10n.storeEmptyTitle,
             style: textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
               color: AppColors.onSurface,
@@ -542,7 +553,7 @@ class _StoreScreenState extends State<StoreScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Try clearing your search or expanding the price range.',
+            l10n.storeEmptySubtitle,
             textAlign: TextAlign.center,
             style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
           ),
@@ -556,7 +567,7 @@ class _StoreScreenState extends State<StoreScreen> {
               backgroundColor: AppColors.casbah,
               shape: const StadiumBorder(),
             ),
-            child: const Text('Reset Filters'),
+            child: Text(l10n.storeResetFilters),
           ),
         ],
       ),

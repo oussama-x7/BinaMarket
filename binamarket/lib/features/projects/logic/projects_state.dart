@@ -5,13 +5,16 @@ import 'package:binamarket/features/projects/data/repositories/projects_reposito
 
 enum ProjectsStatus { initial, loading, success, failure }
 
+enum ProjectsErrorCode { none, unexpected }
+
 class ProjectsState extends Equatable {
   final ProjectsStatus status;
   final int? userId;
   final List<ProjectSummary> summaries;
   final int? selectedProjectId;
   final int? lastCreatedProjectId;
-  final String? errorMessage;
+  final ProjectsErrorCode errorCode;
+  final String? debugError;
 
   const ProjectsState({
     this.status = ProjectsStatus.initial,
@@ -19,7 +22,8 @@ class ProjectsState extends Equatable {
     this.summaries = const [],
     this.selectedProjectId,
     this.lastCreatedProjectId,
-    this.errorMessage,
+    this.errorCode = ProjectsErrorCode.none,
+    this.debugError,
   });
 
   List<ProjectModel> get projects =>
@@ -47,7 +51,8 @@ class ProjectsState extends Equatable {
     bool clearSelectedProjectId = false,
     int? lastCreatedProjectId,
     bool clearLastCreatedProjectId = false,
-    String? errorMessage,
+    ProjectsErrorCode? errorCode,
+    String? debugError,
     bool clearError = false,
   }) {
     return ProjectsState(
@@ -60,7 +65,8 @@ class ProjectsState extends Equatable {
       lastCreatedProjectId: clearLastCreatedProjectId
           ? null
           : (lastCreatedProjectId ?? this.lastCreatedProjectId),
-      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      errorCode: clearError ? ProjectsErrorCode.none : (errorCode ?? this.errorCode),
+      debugError: clearError ? null : (debugError ?? this.debugError),
     );
   }
 
@@ -71,6 +77,7 @@ class ProjectsState extends Equatable {
         summaries.map((s) => '${s.project.id}:${s.totalSpent}:${s.activePhaseName}').toList(),
         selectedProjectId,
         lastCreatedProjectId,
-        errorMessage,
+        errorCode,
+        debugError,
       ];
 }

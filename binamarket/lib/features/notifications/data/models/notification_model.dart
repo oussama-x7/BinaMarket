@@ -5,6 +5,7 @@ class NotificationModel {
   final int userId;
   final String title;
   final String? body;
+  final String? type;
   final bool isRead;
   final String createdAt;
 
@@ -13,6 +14,7 @@ class NotificationModel {
     required this.userId,
     required this.title,
     this.body,
+    this.type,
     this.isRead = false,
     required this.createdAt,
   });
@@ -23,6 +25,7 @@ class NotificationModel {
       userId: map[NotificationCols.userId] as int,
       title: map[NotificationCols.title] as String,
       body: map[NotificationCols.body] as String?,
+      type: map[NotificationCols.type] as String?,
       isRead: (map[NotificationCols.isRead] as int? ?? 0) == 1,
       createdAt: map[NotificationCols.createdAt] as String,
     );
@@ -34,6 +37,7 @@ class NotificationModel {
       NotificationCols.userId: userId,
       NotificationCols.title: title,
       NotificationCols.body: body,
+      NotificationCols.type: type,
       NotificationCols.isRead: isRead ? 1 : 0,
       NotificationCols.createdAt: createdAt,
     };
@@ -44,6 +48,7 @@ class NotificationModel {
     int? userId,
     String? title,
     String? body,
+    String? type,
     bool? isRead,
     String? createdAt,
   }) {
@@ -52,6 +57,7 @@ class NotificationModel {
       userId: userId ?? this.userId,
       title: title ?? this.title,
       body: body ?? this.body,
+      type: type ?? this.type,
       isRead: isRead ?? this.isRead,
       createdAt: createdAt ?? this.createdAt,
     );

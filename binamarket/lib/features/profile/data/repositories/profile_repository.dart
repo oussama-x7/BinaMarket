@@ -63,6 +63,7 @@ class ProfileRepository {
     String email = 'oussama.bouziane@ensia.edu.dz',
     String phone = '0553680175',
     int wilayaCode = 35,
+    String address = 'Lot B-14, Zemmouri',
   }) async {
     final db = await _dbHelper.database;
     return db.transaction((txn) async {
@@ -88,10 +89,38 @@ class ProfileRepository {
         email: email,
         phone: phone,
         wilayaCode: wilayaCode,
+        address: address,
         createdAt: DateTime.now().toIso8601String(),
       );
       final id = await txn.insert(DbTables.users, user.toMap());
       return user.copyWith(id: id);
     });
+  }
+
+  /// Upserts the local cached profile after LoginScreen authentication.
+  /// Never stores passwords.
+  // TODO: replace local upsert with real backend authentication
+  Future<UserModel> upsertFromAuth({
+    required String name,
+    required String contact,
+    int? wilayaCode,
+    int? communeId,
+  }) async {
+    final existing = await getOrCreateDefaultUser();
+    final trimmedName = name.trim();
+    final trimmedContact = contact.trim();
+    final isEmail = trimmedContact.contains('@');
+
+    final updated = existing.copyWith(
+      name: trimmedName.isNotEmpty ? trimmedName : existing.name,
+      email: isEmail ? trimmedContact : existing.email,
+      phone: (!isEmail && trimmedContact.isNotEmpty)
+          ? trimmedContact
+          : existing.phone,
+      wilayaCode: wilayaCode ?? existing.wilayaCode,
+      communeId: communeId ?? existing.communeId,
+    );
+    await update(updated);
+    return (await getById(existing.id!)) ?? updated;
   }
 }

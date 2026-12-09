@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:binamarket/core/constants/algeria_wilayas.dart';
+import 'package:binamarket/core/localization/display_labels.dart';
 import 'package:binamarket/core/theme/colors.dart';
 import 'package:binamarket/features/calculator/data/repositories/calculator_repository.dart';
 import 'package:binamarket/features/calculator/logic/calculator_cubit.dart';
@@ -11,6 +12,7 @@ import 'package:binamarket/features/calculator/presentation/widgets/calculatorPa
 import 'package:binamarket/features/calculator/presentation/widgets/calculatorTotalCard.dart';
 import 'package:binamarket/features/calculator/presentation/widgets/materialEstimatedCard.dart';
 import 'package:binamarket/features/projects/logic/projects_cubit.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class CalculatorScreen extends StatefulWidget {
   final void Function(String? categoryId, String? searchQuery)? onBrowseOffers;
@@ -53,19 +55,18 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   }
 
   void _showFormulaInfo() {
+    final l10n = AppLocalizations.of(context);
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('How Quantities Are Estimated'),
-        content: const Text(
-          'Material quantities are scaled from standard Algerian structural work ratios per built m², multiplied by the number of floors and your chosen waste & cutting margin.',
-        ),
+        title: Text(l10n.calcFormulaTitle),
+        content: Text(l10n.calcFormulaBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Got it'),
+            child: Text(l10n.calcGotIt),
           ),
         ],
       ),
@@ -105,16 +106,17 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final selectedProject =
         context.select((ProjectsCubit c) => c.state.selectedProject);
 
     final String projectSubtitle;
     if (selectedProject != null) {
       final wilayaName =
-          _wilayaNameByCode[selectedProject.wilayaCode] ?? 'Algeria';
+          _wilayaNameByCode[selectedProject.wilayaCode] ?? l10n.commonAlgeria;
       projectSubtitle = '${selectedProject.name} – $wilayaName';
     } else {
-      projectSubtitle = 'No active project';
+      projectSubtitle = l10n.calcNoActiveProject;
     }
 
     return Scaffold(
@@ -134,17 +136,17 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                   curr.status == CalculatorStatus.success &&
                   curr.lastSavedEstimateId == null;
               final failed = curr.status == CalculatorStatus.failure &&
-                  curr.errorMessage != null &&
-                  curr.errorMessage != prev.errorMessage;
+                  curr.errorCode != CalculatorErrorCode.none &&
+                  curr.errorCode != prev.errorCode;
               return saved || loaded || failed;
             },
             listener: (context, state) {
               if (state.lastSavedEstimateId != null) {
                 context.read<CalculatorCubit>().clearLastSavedEstimateId();
-                _showSnackBar('Material estimate saved to project.');
+                _showSnackBar(l10n.calcEstimateSaved);
               } else if (state.status == CalculatorStatus.failure &&
-                  state.errorMessage != null) {
-                _showSnackBar(state.errorMessage!);
+                  state.errorCode != CalculatorErrorCode.none) {
+                _showSnackBar(l10n.errorGeneric);
               } else if (state.status == CalculatorStatus.success) {
                 final formattedArea = state.areaM2 == state.areaM2.roundToDouble()
                     ? state.areaM2.round().toString()
@@ -179,7 +181,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Material Calculator',
+                                l10n.calcTitle,
                                 style: textTheme.headlineMedium?.copyWith(
                                   fontSize: 20,
                                   color: AppColors.onSurface,
@@ -281,14 +283,14 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Needs Estimation',
+                                l10n.calcNeedsEstimation,
                                 style: textTheme.headlineSmall?.copyWith(
                                   fontSize: 17,
                                   color: AppColors.onSurface,
                                 ),
                               ),
                               Text(
-                                'Calibrated per built m²',
+                                l10n.calcCalibratedPerSqm,
                                 style: textTheme.bodySmall?.copyWith(
                                   color: AppColors.muted,
                                 ),
@@ -307,7 +309,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
-                            'STRUCTURAL & MASONRY',
+                            l10n.calcStructuralMasonry,
                             style: textTheme.labelSmall?.copyWith(
                               color: AppColors.primary,
                               fontWeight: FontWeight.w700,
@@ -323,13 +325,17 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                     ...state.result.materials.map((ComputedMaterial item) {
                       final (icon, iconColor, iconBgColor) =
                           _styleForMaterial(item.id);
+                      final localizedName = DisplayLabels.calculatorMaterialName(
+                        context,
+                        item.materialName,
+                      );
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: MaterialEstimateCard(
                           icon: icon,
                           iconColor: iconColor,
                           iconBgColor: iconBgColor,
-                          title: item.materialName,
+                          title: localizedName,
                           subtitle: item.subtitle,
                           tagText: item.tagText,
                           quantityText: item.quantityText,
@@ -347,7 +353,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                               widget.onBrowseOffers!(catId, query);
                             } else {
                               _showSnackBar(
-                                'Viewing marketplace offers for ${item.materialName}',
+                                l10n.calcViewingOffersFor(localizedName),
                               );
                             }
                           },
@@ -366,7 +372,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                           : () {
                               if (selectedProject?.id == null) {
                                 _showSnackBar(
-                                  'Please create or select a project first.',
+                                  l10n.calcSelectProjectFirst,
                                 );
                                 return;
                               }
@@ -387,7 +393,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                           widget.onBrowseOffers!(null, null);
                         } else {
                           _showSnackBar(
-                            'Opening marketplace offers for this estimate',
+                            l10n.calcOpeningAllOffers,
                           );
                         }
                       },

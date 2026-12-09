@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:binamarket/features/calculator/data/models/calculator_estimate_model.dart';
@@ -75,10 +76,12 @@ class CalculatorCubit extends Cubit<CalculatorState> {
         ));
       }
     } catch (e) {
+      debugPrint('CalculatorCubit.loadEstimates failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: CalculatorStatus.failure,
-        errorMessage: 'Failed to load estimates: $e',
+        errorCode: CalculatorErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }
@@ -226,10 +229,12 @@ class CalculatorCubit extends Cubit<CalculatorState> {
         lastSavedEstimateId: savedId,
       ));
     } catch (e) {
+      debugPrint('CalculatorCubit.saveEstimate failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: CalculatorStatus.failure,
-        errorMessage: 'Failed to save estimate: $e',
+        errorCode: CalculatorErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }
@@ -260,10 +265,12 @@ class CalculatorCubit extends Cubit<CalculatorState> {
         isSaved: false,
       ));
     } catch (e) {
+      debugPrint('CalculatorCubit.deleteEstimate failed: $e');
       if (isClosed) return;
       emit(state.copyWith(
         status: CalculatorStatus.failure,
-        errorMessage: 'Failed to delete estimate: $e',
+        errorCode: CalculatorErrorCode.unexpected,
+        debugError: e.toString(),
       ));
     }
   }

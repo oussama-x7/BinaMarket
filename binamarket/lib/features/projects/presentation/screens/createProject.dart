@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:binamarket/core/constants/algeria_wilayas.dart';
+import 'package:binamarket/core/localization/display_labels.dart';
 import 'package:binamarket/core/theme/colors.dart';
 import 'package:binamarket/features/projects/logic/createProjectLogic.dart';
 import 'package:binamarket/features/projects/logic/projects_cubit.dart';
 import 'package:binamarket/features/projects/logic/projects_state.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class CreateProjectScreen extends StatefulWidget {
   final VoidCallback onProjectCreated;
@@ -46,6 +48,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -55,8 +58,8 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
             final created = curr.lastCreatedProjectId != null &&
                 prev.lastCreatedProjectId != curr.lastCreatedProjectId;
             final failed = curr.status == ProjectsStatus.failure &&
-                curr.errorMessage != null &&
-                curr.errorMessage != prev.errorMessage;
+                curr.errorCode != ProjectsErrorCode.none &&
+                curr.errorCode != prev.errorCode;
             return created || failed;
           },
           listener: (context, state) {
@@ -64,9 +67,9 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
               context.read<ProjectsCubit>().clearLastCreatedProjectId();
               widget.onProjectCreated();
             } else if (state.status == ProjectsStatus.failure &&
-                state.errorMessage != null) {
+                state.errorCode != ProjectsErrorCode.none) {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(state.errorMessage!)),
+                SnackBar(content: Text(l10n.errorGeneric)),
               );
             }
           },
@@ -103,7 +106,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          'New Project',
+                          l10n.createProjectTitle,
                           style: textTheme.headlineSmall?.copyWith(
                             fontSize: 18,
                             color: AppColors.onSurface,
@@ -113,7 +116,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                       Container(
                         width: 32,
                         height: 32,
-                        margin: const EdgeInsets.only(right: 8),
+                        margin: const EdgeInsetsDirectional.only(end: 8),
                         decoration: const BoxDecoration(
                           color: AppColors.primary,
                           shape: BoxShape.circle,
@@ -142,7 +145,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'STEP 1 OF 2',
+                                l10n.createProjectStep1Of2,
                                 style: textTheme.labelMedium?.copyWith(
                                   color: const Color(0xFF825422),
                                   fontWeight: FontWeight.w700,
@@ -150,7 +153,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                 ),
                               ),
                               Text(
-                                '50% complete',
+                                l10n.createProject50Complete,
                                 style: textTheme.labelSmall?.copyWith(
                                   color: AppColors.muted,
                                 ),
@@ -171,7 +174,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'Site Specifications',
+                            l10n.createProjectSiteSpecs,
                             style: textTheme.headlineSmall?.copyWith(
                               fontSize: 17,
                               color: AppColors.onSurface,
@@ -181,7 +184,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
 
                           // Building Type 3-col Arched Cards
                           Text(
-                            'BUILDING TYPE',
+                            l10n.createProjectBuildingType,
                             style: textTheme.labelMedium?.copyWith(
                               color: AppColors.muted,
                               letterSpacing: 0.8,
@@ -194,7 +197,8 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                 child: _typeCard(
                                   textTheme,
                                   id: 'House',
-                                  subtitle: 'GF+1, Villa',
+                                  title: DisplayLabels.buildingType(context, 'House'),
+                                  subtitle: l10n.createProjectHouseSub,
                                   icon: Icons.home_outlined,
                                 ),
                               ),
@@ -203,7 +207,8 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                 child: _typeCard(
                                   textTheme,
                                   id: 'School',
-                                  subtitle: 'Educational',
+                                  title: l10n.createProjectSchool,
+                                  subtitle: l10n.createProjectSchoolSub,
                                   icon: Icons.school_outlined,
                                 ),
                               ),
@@ -212,7 +217,8 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                 child: _typeCard(
                                   textTheme,
                                   id: 'Building',
-                                  subtitle: 'Commercial',
+                                  title: DisplayLabels.buildingType(context, 'Building'),
+                                  subtitle: l10n.createProjectBuildingSub,
                                   icon: Icons.apartment,
                                 ),
                               ),
@@ -240,17 +246,17 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                 _fieldLabel(
                                   textTheme,
                                   Icons.edit_note,
-                                  'Project Name',
+                                  l10n.createProjectNameLabel,
                                 ),
                                 const SizedBox(height: 6),
                                 TextFormField(
                                   controller: _logic.nameController,
                                   decoration: _fieldDeco(
-                                    'e.g. Family Villa - Boumerdès',
+                                    l10n.createProjectNameHint,
                                   ),
                                   validator: (v) =>
                                       (v == null || v.trim().isEmpty)
-                                      ? 'Enter a project name'
+                                      ? l10n.createProjectNameError
                                       : null,
                                 ),
                                 const SizedBox(height: 14),
@@ -258,13 +264,13 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                 _fieldLabel(
                                   textTheme,
                                   Icons.location_on,
-                                  'Site Wilaya',
+                                  l10n.createProjectWilayaLabel,
                                 ),
                                 const SizedBox(height: 6),
                                 DropdownButtonFormField<Wilaya>(
                                   initialValue: _logic.selectedWilaya,
                                   isExpanded: true,
-                                  decoration: _fieldDeco('Select Wilaya'),
+                                  decoration: _fieldDeco(l10n.createProjectWilayaHint),
                                   items: algeriaWilayas
                                       .map(
                                         (w) => DropdownMenuItem(
@@ -292,7 +298,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                           _fieldLabel(
                                             textTheme,
                                             Icons.square_foot,
-                                            'Land Area',
+                                            l10n.createProjectLandArea,
                                           ),
                                           const SizedBox(height: 6),
                                           TextFormField(
@@ -300,7 +306,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                             keyboardType: TextInputType.number,
                                             decoration: _fieldDeco(
                                               '240',
-                                              suffixText: 'm²',
+                                              suffixText: l10n.unitSqm,
                                             ),
                                           ),
                                         ],
@@ -315,7 +321,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                           _fieldLabel(
                                             textTheme,
                                             Icons.payments,
-                                            'Allocated Budget',
+                                            l10n.createProjectBudget,
                                           ),
                                           const SizedBox(height: 6),
                                           TextFormField(
@@ -323,7 +329,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                             keyboardType: TextInputType.number,
                                             decoration: _fieldDeco(
                                               '6500000',
-                                              suffixText: 'DA',
+                                              suffixText: l10n.currencyDa,
                                             ),
                                           ),
                                         ],
@@ -351,7 +357,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
-                                          'We estimate total cost and distribute your budget across phases based on material rates in your wilaya.',
+                                          l10n.createProjectEstimateInfo,
                                           style: textTheme.bodySmall?.copyWith(
                                             color: AppColors.muted,
                                             height: 1.4,
@@ -384,13 +390,13 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                         color: AppColors.white,
                                       ),
                                     )
-                                  : const Row(
+                                  : Row(
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        Text('Estimate My Project'),
-                                        SizedBox(width: 8),
-                                        Icon(Icons.arrow_forward, size: 18),
+                                        Text(l10n.createProjectSubmit),
+                                        const SizedBox(width: 8),
+                                        const Icon(Icons.arrow_forward, size: 18),
                                       ],
                                     ),
                             ),
@@ -429,7 +435,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                         ),
                                         const SizedBox(width: 8),
                                         Text(
-                                          'Phase Breakdown Preview',
+                                          l10n.createProjectBreakdownPreview,
                                           style: textTheme.titleMedium
                                               ?.copyWith(
                                                 color: AppColors.onSurface,
@@ -450,7 +456,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                         ),
                                       ),
                                       child: Text(
-                                        'AUTO',
+                                        l10n.createProjectAuto,
                                         style: textTheme.labelSmall?.copyWith(
                                           color: const Color(0xFF2C1600),
                                           fontWeight: FontWeight.w700,
@@ -464,21 +470,21 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                   children: [
                                     _phaseTag(
                                       textTheme,
-                                      'Structural',
+                                      l10n.createProjectStructuralShort,
                                       '52%',
                                       AppColors.primary,
                                     ),
                                     const SizedBox(width: 8),
                                     _phaseTag(
                                       textTheme,
-                                      'Second Fix',
+                                      l10n.createProjectSecondFixShort,
                                       '31%',
                                       const Color(0xFF825422),
                                     ),
                                     const SizedBox(width: 8),
                                     _phaseTag(
                                       textTheme,
-                                      'Finishes',
+                                      l10n.createProjectFinishesShort,
                                       '17%',
                                       AppColors.onSurface,
                                     ),
@@ -505,6 +511,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
   Widget _typeCard(
     TextTheme textTheme, {
     required String id,
+    required String title,
     required String subtitle,
     required IconData icon,
   }) {
@@ -549,7 +556,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              id,
+              title,
               style: textTheme.titleSmall?.copyWith(
                 color: selected ? AppColors.primary : AppColors.onSurface,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,

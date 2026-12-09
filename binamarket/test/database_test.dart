@@ -543,4 +543,154 @@ void main() {
       }
     }
   });
+
+  test('migrates users from v3 to v4 preserving rows with new profile columns',
+      () async {
+    await DbHelper.instance.closeForTest();
+    final tempDir = Directory.systemTemp.createTempSync('binamarket_v4_mig');
+    final dbPath = p.join(tempDir.path, 'v4_mig.db');
+
+    try {
+      final v3Db = await openDatabase(
+        dbPath,
+        version: 3,
+        onCreate: (d, v) async {
+          await d.execute('''
+            CREATE TABLE ${DbTables.users} (
+              ${UserCols.id} INTEGER PRIMARY KEY AUTOINCREMENT,
+              ${UserCols.remoteId} TEXT,
+              ${UserCols.name} TEXT NOT NULL,
+              ${UserCols.email} TEXT,
+              ${UserCols.phone} TEXT,
+              ${UserCols.wilayaCode} INTEGER,
+              ${UserCols.createdAt} TEXT NOT NULL
+            )
+          ''');
+          await d.insert(DbTables.users, {
+            UserCols.name: 'V3 User',
+            UserCols.email: 'v3@example.com',
+            UserCols.phone: '0550000000',
+            UserCols.wilayaCode: 16,
+            UserCols.createdAt: '2026-01-01T00:00:00Z',
+          });
+        },
+      );
+      await v3Db.close();
+
+      final v4Db = await openDatabase(
+        dbPath,
+        version: 4,
+        onUpgrade: (d, oldVersion, newVersion) async {
+          if (oldVersion < 4) {
+            await d.execute(
+              'ALTER TABLE ${DbTables.users} ADD COLUMN ${UserCols.communeId} INTEGER',
+            );
+            await d.execute(
+              'ALTER TABLE ${DbTables.users} ADD COLUMN ${UserCols.address} TEXT',
+            );
+            await d.execute(
+              'ALTER TABLE ${DbTables.users} ADD COLUMN ${UserCols.profileImagePath} TEXT',
+            );
+          }
+        },
+      );
+
+      final users = await v4Db.query(DbTables.users);
+      expect(users.length, 1);
+      expect(users.first[UserCols.name], 'V3 User');
+      expect(users.first[UserCols.communeId], isNull);
+      expect(users.first[UserCols.address], isNull);
+      expect(users.first[UserCols.profileImagePath], isNull);
+      await v4Db.close();
+    } finally {
+      if (tempDir.existsSync()) {
+        tempDir.deleteSync(recursive: true);
+      }
+    }
+  });
+
+  test(
+      'migrates notifications from v4 to v5 backfilling seeded titles and preserving unmatched as null',
+      () async {
+    await DbHelper.instance.closeForTest();
+    final tempDir = Directory.systemTemp.createTempSync('binamarket_v5_mig');
+    final dbPath = p.join(tempDir.path, 'v5_mig.db');
+
+    try {
+      final v4Db = await openDatabase(
+        dbPath,
+        version: 4,
+        onCreate: (d, v) async {
+          await d.execute('''
+            CREATE TABLE ${DbTables.users} (
+              ${UserCols.id} INTEGER PRIMARY KEY AUTOINCREMENT,
+              ${UserCols.remoteId} TEXT,
+              ${UserCols.name} TEXT NOT NULL,
+              ${UserCols.email} TEXT,
+              ${UserCols.phone} TEXT,
+              ${UserCols.wilayaCode} INTEGER,
+              ${UserCols.communeId} INTEGER,
+              ${UserCols.address} TEXT,
+              ${UserCols.profileImagePath} TEXT,
+              ${UserCols.createdAt} TEXT NOT NULL
+            )
+          ''');
+          await d.execute('''
+            CREATE TABLE ${DbTables.notifications} (
+              ${NotificationCols.id} INTEGER PRIMARY KEY AUTOINCREMENT,
+              ${NotificationCols.userId} INTEGER NOT NULL,
+              ${NotificationCols.title} TEXT NOT NULL,
+              ${NotificationCols.body} TEXT,
+              ${NotificationCols.isRead} INTEGER NOT NULL DEFAULT 0,
+              ${NotificationCols.createdAt} TEXT NOT NULL
+            )
+          ''');
+          final uid = await d.insert(DbTables.users, {
+            UserCols.name: 'V4 User',
+            UserCols.createdAt: '2026-01-01T00:00:00Z',
+          });
+          final titles = [
+            'Quote Approved',
+            'DPA Report Annotated',
+            'Delivery Unloaded',
+            'Price Alert • Rebar Steel',
+            'Site Visit Scheduled',
+            'Custom Unmatched Notification',
+          ];
+          for (final t in titles) {
+            await d.insert(DbTables.notifications, {
+              NotificationCols.userId: uid,
+              NotificationCols.title: t,
+              NotificationCols.body: 'Body for $t',
+              NotificationCols.isRead: 0,
+              NotificationCols.createdAt: '2026-01-01T00:00:00Z',
+            });
+          }
+        },
+      );
+      await v4Db.close();
+
+      final v5Db = await DbHelper.instance.openAtPathForTest(dbPath);
+      final rows = await v5Db.query(
+        DbTables.notifications,
+        orderBy: '${NotificationCols.id} ASC',
+      );
+      expect(rows.length, 6);
+      final byTitle = {
+        for (final r in rows) r[NotificationCols.title] as String: r[NotificationCols.type],
+      };
+      expect(byTitle['Quote Approved'], NotificationTypes.quotesOrders);
+      expect(byTitle['DPA Report Annotated'], NotificationTypes.experts);
+      expect(byTitle['Delivery Unloaded'], NotificationTypes.site);
+      expect(byTitle['Price Alert • Rebar Steel'], NotificationTypes.quotesOrders);
+      expect(byTitle['Site Visit Scheduled'], NotificationTypes.experts);
+      expect(byTitle['Custom Unmatched Notification'], isNull);
+
+      await DbHelper.instance.closeForTest();
+    } finally {
+      if (tempDir.existsSync()) {
+        tempDir.deleteSync(recursive: true);
+      }
+    }
+  });
 }

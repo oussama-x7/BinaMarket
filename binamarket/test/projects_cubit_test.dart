@@ -4,7 +4,6 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:binamarket/core/database/db_helper.dart';
 import 'package:binamarket/features/profile/data/repositories/profile_repository.dart';
-import 'package:binamarket/features/projects/data/models/projects_model.dart';
 import 'package:binamarket/features/projects/data/repositories/projects_repository.dart';
 import 'package:binamarket/features/projects/logic/project_tracking_cubit.dart';
 import 'package:binamarket/features/projects/logic/project_tracking_state.dart';
@@ -168,7 +167,7 @@ void main() {
 
     await projectsCubit.deleteProject(99999);
     expect(projectsCubit.state.status, ProjectsStatus.failure);
-    expect(projectsCubit.state.errorMessage, isNotNull);
+    expect(projectsCubit.state.errorCode, ProjectsErrorCode.unexpected);
 
     final trackingCubit = ProjectTrackingCubit(
       projectsRepository: projectsRepo,
@@ -176,7 +175,7 @@ void main() {
     );
     await trackingCubit.loadTracking();
     expect(trackingCubit.state.status, ProjectTrackingStatus.failure);
-    expect(trackingCubit.state.errorMessage, isNotNull);
+    expect(trackingCubit.state.errorCode, ProjectTrackingErrorCode.unexpected);
 
     await trackingCubit.close();
     await projectsCubit.close();

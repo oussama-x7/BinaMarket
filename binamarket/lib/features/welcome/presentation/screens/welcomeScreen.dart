@@ -1,8 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:binamarket/core/localization/locale_cubit.dart';
 import 'package:binamarket/core/theme/colors.dart';
+import 'package:binamarket/l10n/app_localizations.dart';
 
 class WelcomeScreen extends StatefulWidget {
   final VoidCallback onGetStarted;
@@ -19,11 +22,11 @@ class WelcomeScreen extends StatefulWidget {
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
-  String _selectedLang = 'EN';
-
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
+    final activeLangCode = context.watch<LocaleCubit>().state.languageCode;
 
     return Scaffold(
       backgroundColor: AppColors.plaster,
@@ -69,7 +72,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'BinaMarket',
+                            l10n.appTitle,
                             style: textTheme.titleLarge?.copyWith(
                               color: AppColors.mineral,
                               fontWeight: FontWeight.w700,
@@ -92,10 +95,16 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
-                          children: ['FR', 'عربية', 'EN'].map((lang) {
-                            final active = _selectedLang == lang;
+                          children: const [
+                            ('fr', 'FR'),
+                            ('ar', 'عربية'),
+                            ('en', 'EN'),
+                          ].map((entry) {
+                            final (code, label) = entry;
+                            final active = activeLangCode == code;
                             return GestureDetector(
-                              onTap: () => setState(() => _selectedLang = lang),
+                              onTap: () =>
+                                  context.read<LocaleCubit>().setLocale(code),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
@@ -108,7 +117,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
-                                  lang,
+                                  label,
                                   style: textTheme.labelSmall?.copyWith(
                                     color: active
                                         ? AppColors.white
@@ -208,7 +217,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        "Let's Build Algeria",
+                        l10n.welcomeHeadline,
                         textAlign: TextAlign.center,
                         style: textTheme.headlineLarge?.copyWith(
                           color: AppColors.mineral,
@@ -218,7 +227,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Plan, budget, and build your construction project.',
+                        l10n.welcomeSubtitle,
                         textAlign: TextAlign.center,
                         style: textTheme.bodyMedium?.copyWith(
                           color: AppColors.mineral.withValues(alpha: 0.78),
@@ -244,7 +253,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                'Get Started',
+                                l10n.welcomeGetStarted,
                                 style: textTheme.labelLarge?.copyWith(
                                   color: AppColors.white,
                                   fontWeight: FontWeight.w600,
@@ -268,7 +277,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             shape: const StadiumBorder(),
                           ),
                           child: Text(
-                            'Sign In',
+                            l10n.welcomeSignIn,
                             style: textTheme.labelLarge?.copyWith(
                               color: AppColors.casbah,
                               fontWeight: FontWeight.w600,

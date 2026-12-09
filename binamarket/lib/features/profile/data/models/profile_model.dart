@@ -7,6 +7,9 @@ class UserModel {
   final String? email;
   final String? phone;
   final int? wilayaCode;
+  final int? communeId;
+  final String? address;
+  final String? profileImagePath;
   final String createdAt;
 
   const UserModel({
@@ -16,6 +19,9 @@ class UserModel {
     this.email,
     this.phone,
     this.wilayaCode,
+    this.communeId,
+    this.address,
+    this.profileImagePath,
     required this.createdAt,
   });
 
@@ -27,6 +33,9 @@ class UserModel {
       email: map[UserCols.email] as String?,
       phone: map[UserCols.phone] as String?,
       wilayaCode: map[UserCols.wilayaCode] as int?,
+      communeId: map[UserCols.communeId] as int?,
+      address: map[UserCols.address] as String?,
+      profileImagePath: map[UserCols.profileImagePath] as String?,
       createdAt: map[UserCols.createdAt] as String,
     );
   }
@@ -39,6 +48,9 @@ class UserModel {
       UserCols.email: email,
       UserCols.phone: phone,
       UserCols.wilayaCode: wilayaCode,
+      UserCols.communeId: communeId,
+      UserCols.address: address,
+      UserCols.profileImagePath: profileImagePath,
       UserCols.createdAt: createdAt,
     };
   }
@@ -50,6 +62,10 @@ class UserModel {
     String? email,
     String? phone,
     int? wilayaCode,
+    int? communeId,
+    bool clearCommuneId = false,
+    String? address,
+    String? profileImagePath,
     String? createdAt,
   }) {
     return UserModel(
@@ -59,6 +75,9 @@ class UserModel {
       email: email ?? this.email,
       phone: phone ?? this.phone,
       wilayaCode: wilayaCode ?? this.wilayaCode,
+      communeId: clearCommuneId ? null : (communeId ?? this.communeId),
+      address: address ?? this.address,
+      profileImagePath: profileImagePath ?? this.profileImagePath,
       createdAt: createdAt ?? this.createdAt,
     );
   }
