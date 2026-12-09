@@ -7,23 +7,23 @@ app = Flask(__name__)
 # NOTE: All data below is stored in memory and resets on server restart.
 # TODO: Replace in-memory storage with PostgreSQL before final submission.
 
-CATALOGUE_VERSION = 6
+CATALOGUE_VERSION = 7
 
 SUPPLIERS = [
     {
         "remote_id": "sup-1",
-        "name": "Oussama Comapny and so one ",
+        "name": "Mila Mila",
         "wilaya_code": 9,
         "phone": None,
-        "rating": 5,
+        "rating": None,
         "is_verified": 1,
     },
     {
         "remote_id": "sup-2",
         "name": " Centrale Boumerdès",
         "wilaya_code": 35,
-        "phone": +21355680175,
-        "rating": 5,
+        "phone": None,
+        "rating": None,
         "is_verified": 1,
     },
     {
@@ -85,7 +85,7 @@ PRODUCTS = [
         "stock": 24,
         "image_url": None,
         "spec_badge": "Ø12mm",
-        "norm_badge": "TOSYALI",
+        "norm_badge": "NHGDD",
         "updated_label": "Updated today",
         "delivery_label": "Delivery available",
         "has_delivery": 1,
