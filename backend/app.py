@@ -7,15 +7,15 @@ app = Flask(__name__)
 # NOTE: All data below is stored in memory and resets on server restart.
 # TODO: Replace in-memory storage with PostgreSQL before final submission.
 
-CATALOGUE_VERSION = 4
+CATALOGUE_VERSION = 5
 
 SUPPLIERS = [
     {
         "remote_id": "sup-1",
-        "name": "Matériaux Mitidja & Fils",
+        "name": "Mila Mitidja & Fils",
         "wilaya_code": 9,
-        "phone": None,
-        "rating": None,
+        "phone": '0553680175',
+        "rating": '4/5',
         "is_verified": 1,
     },
     {
@@ -81,11 +81,11 @@ PRODUCTS = [
         "name": "FeE500 HA Steel Rebar (12m)",
         "category": "steel",
         "unit": "tonne",
-        "price": 108000.0,
+        "price": 90000.0,
         "stock": 24,
         "image_url": None,
-        "spec_badge": "Ø12mm",
-        "norm_badge": "TOSYALI",
+        "spec_badge": "Ø124mm",
+        "norm_badge": "Oussamati",
         "updated_label": "Updated today",
         "delivery_label": "Delivery available",
         "has_delivery": 1,
