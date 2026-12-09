@@ -11,8 +11,8 @@ CATALOGUE_VERSION = 2
 
 SUPPLIERS = [
     {
-        "remote_id": "sup-1",
-        "name": "Matériaux Mitidja & Fils",
+        "remote_id": "sup-2",
+        "name": "Mila Mila  Mitidja & Fils",
         "wilaya_code": 9,
         "phone": None,
         "rating": None,
