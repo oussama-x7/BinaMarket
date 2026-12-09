@@ -7,7 +7,7 @@ app = Flask(__name__)
 # NOTE: All data below is stored in memory and resets on server restart.
 # TODO: Replace in-memory storage with PostgreSQL before final submission.
 
-CATALOGUE_VERSION = 2
+CATALOGUE_VERSION = 3
 
 SUPPLIERS = [
     {
