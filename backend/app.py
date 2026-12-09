@@ -7,12 +7,12 @@ app = Flask(__name__)
 # NOTE: All data below is stored in memory and resets on server restart.
 # TODO: Replace in-memory storage with PostgreSQL before final submission.
 
-CATALOGUE_VERSION = 7
+CATALOGUE_VERSION = 8
 
 SUPPLIERS = [
     {
         "remote_id": "sup-1",
-        "name": "Mila Mila",
+        "name": "Matériaux Mitidja & Fils",
         "wilaya_code": 9,
         "phone": None,
         "rating": None,
@@ -51,8 +51,8 @@ PRODUCTS = [
         "name": "CPJ 42.5 Cement – Chlef",
         "category": "cement",
         "unit": "bag",
-        "price": 1250.0,
-        "stock": 1400,
+        "price": 2000.0,
+        "stock": 4000,
         "image_url": None,
         "spec_badge": "50 kg",
         "norm_badge": "NA Norm",
@@ -66,7 +66,7 @@ PRODUCTS = [
         "name": "Red Clay Bricks (8 holes)",
         "category": "bricks",
         "unit": "pc",
-        "price": 48.0,
+        "price": 75.0,
         "stock": 8000,
         "image_url": None,
         "spec_badge": "20x10x6.5",
@@ -81,12 +81,12 @@ PRODUCTS = [
         "name": "FeE500 HA Steel Rebar (12m)",
         "category": "steel",
         "unit": "tonne",
-        "price": 108000.0,
-        "stock": 24,
+        "price": 90000.0,
+        "stock": 100,
         "image_url": None,
         "spec_badge": "Ø12mm",
-        "norm_badge": "NHGDD",
-        "updated_label": "Updated today",
+        "norm_badge": "TOSYALI",
+        "updated_label": "Updated 1h ago",
         "delivery_label": "Delivery available",
         "has_delivery": 1,
     },
@@ -97,13 +97,13 @@ PRODUCTS = [
         "category": "cement",
         "unit": "m³",
         "price": 2800.0,
-        "stock": 0,
+        "stock": 200,
         "image_url": None,
         "spec_badge": "0/4 washed",
         "norm_badge": "Quarry",
-        "updated_label": "Updated 3 days ago",
+        "updated_label": "Updated 3 currently",
         "delivery_label": "Site pickup only",
-        "has_delivery": 0,
+        "has_delivery": 1,
     },
 ]
 
