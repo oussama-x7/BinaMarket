@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:binamarket/core/constants/algeria_wilayas.dart';
@@ -442,8 +441,12 @@ class DbHelper {
         CommuneCols.name: map['name'].toString(),
         CommuneCols.arName: map['ar_name']?.toString(),
         CommuneCols.postCode: map['post_code']?.toString(),
-        CommuneCols.latitude: double.tryParse(map['latitude']?.toString() ?? ''),
-        CommuneCols.longitude: double.tryParse(map['longitude']?.toString() ?? ''),
+        CommuneCols.latitude: double.tryParse(
+          map['latitude']?.toString() ?? '',
+        ),
+        CommuneCols.longitude: double.tryParse(
+          map['longitude']?.toString() ?? '',
+        ),
       });
     }
 

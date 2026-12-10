@@ -1,3 +1,4 @@
+import 'dart:async' show Completer;
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -339,5 +340,121 @@ void main() {
     expect(rows.first[OrderCols.remoteId], 'ord-99');
 
     await ordersCubit.close();
+  });
+
+  test('syncIfDue enforces 60-second minimum interval unless forced', () async {
+    var requestCount = 0;
+    var now = DateTime(2026, 12, 9, 12, 0, 0);
+    final mockClient = MockClient((request) async {
+      requestCount++;
+      return http.Response(
+        jsonEncode(_sampleCatalogueJson(version: requestCount + 1)),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+
+    final apiClient = ApiClient(
+      client: mockClient,
+      baseUrl: 'https://example.test',
+    );
+    final storeRepo = StoreRepository(apiClient: apiClient);
+    await storeRepo.seedCatalogueIfEmpty();
+
+    final cubit = MarketplaceCubit(
+      storeRepository: storeRepo,
+      clock: () => now,
+    );
+
+    // First sync runs
+    await cubit.syncIfDue();
+    expect(requestCount, 1);
+
+    // 30 seconds later -> skipped
+    now = now.add(const Duration(seconds: 30));
+    await cubit.syncIfDue();
+    expect(requestCount, 1);
+
+    // Forced sync -> runs even within 60 seconds
+    await cubit.syncIfDue(force: true);
+    expect(requestCount, 2);
+
+    // 61 seconds later -> runs again
+    now = now.add(const Duration(seconds: 61));
+    await cubit.syncIfDue();
+    expect(requestCount, 3);
+
+    await cubit.close();
+  });
+
+  test('syncIfDue prevents two syncs from running at once', () async {
+    var requestCount = 0;
+    final gate = Completer<void>();
+    final mockClient = MockClient((request) async {
+      requestCount++;
+      await gate.future;
+      return http.Response(
+        jsonEncode(_sampleCatalogueJson(version: 2)),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+
+    final apiClient = ApiClient(
+      client: mockClient,
+      baseUrl: 'https://example.test',
+    );
+    final storeRepo = StoreRepository(apiClient: apiClient);
+    await storeRepo.seedCatalogueIfEmpty();
+
+    final cubit = MarketplaceCubit(storeRepository: storeRepo);
+
+    final first = cubit.syncIfDue();
+    final second = cubit.syncIfDue();
+
+    // Yield to let the first call reach the HTTP request
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(requestCount, 1);
+
+    gate.complete();
+    await Future.wait([first, second]);
+    expect(requestCount, 1);
+
+    await cubit.close();
+  });
+
+  test('regression: syncCatalogueFromBackend updates p1 price in place and updates version after write', () async {
+    final mockClient = MockClient((request) async {
+      return http.Response(
+        jsonEncode(_sampleCatalogueJson(version: 2, cementPrice: 1300.0)),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+
+    final apiClient = ApiClient(
+      client: mockClient,
+      baseUrl: 'https://example.test',
+    );
+    final storeRepo = StoreRepository(apiClient: apiClient);
+    await storeRepo.seedCatalogueIfEmpty();
+
+    final beforeProducts = await storeRepo.getAll();
+    final beforeP1 = beforeProducts.firstWhere((p) => p.remoteId == 'p1');
+    expect(beforeP1.price, 1250.0);
+    final originalId = beforeP1.id;
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt(StoreRepository.catalogueVersionPrefKey), isNull);
+
+    final result = await storeRepo.syncCatalogueFromBackend();
+    expect(result.updated, isTrue);
+
+    final afterProducts = await storeRepo.getAll();
+    final afterP1 = afterProducts.where((p) => p.remoteId == 'p1').toList();
+    expect(afterP1.length, 1);
+    expect(afterP1.first.id, originalId);
+    expect(afterP1.first.price, 1300.0);
+    expect(prefs.getInt(StoreRepository.catalogueVersionPrefKey), 2);
   });
 }

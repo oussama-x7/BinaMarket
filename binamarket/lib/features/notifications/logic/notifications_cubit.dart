@@ -9,37 +9,43 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   final ProfileRepository _profileRepository;
 
   NotificationsCubit({
-    required NotificationsRepository notificationsRepository,
+    required this._notificationsRepository,
     required ProfileRepository profileRepository,
-  })  : _notificationsRepository = notificationsRepository,
-        _profileRepository = profileRepository,
-        super(const NotificationsState());
+  }) : _profileRepository = profileRepository,
+       super(const NotificationsState());
 
   Future<void> loadNotifications({int? userId}) async {
-    emit(state.copyWith(
-      status: NotificationsStatus.loading,
-      errorCode: NotificationsErrorCode.none,
-    ));
+    emit(
+      state.copyWith(
+        status: NotificationsStatus.loading,
+        errorCode: NotificationsErrorCode.none,
+      ),
+    );
     try {
       final resolvedUserId =
           userId ?? (await _profileRepository.getOrCreateDefaultUser()).id!;
       await _notificationsRepository.seedDemoIfEmpty(resolvedUserId);
       final items = await _notificationsRepository.getByUser(resolvedUserId);
-      final unread =
-          await _notificationsRepository.getUnreadCount(resolvedUserId);
+      final unread = await _notificationsRepository.getUnreadCount(
+        resolvedUserId,
+      );
       if (isClosed) return;
-      emit(state.copyWith(
-        status: NotificationsStatus.success,
-        userId: resolvedUserId,
-        items: items,
-        unreadCount: unread,
-      ));
+      emit(
+        state.copyWith(
+          status: NotificationsStatus.success,
+          userId: resolvedUserId,
+          items: items,
+          unreadCount: unread,
+        ),
+      );
     } catch (_) {
       if (isClosed) return;
-      emit(state.copyWith(
-        status: NotificationsStatus.failure,
-        errorCode: NotificationsErrorCode.loadFailed,
-      ));
+      emit(
+        state.copyWith(
+          status: NotificationsStatus.failure,
+          errorCode: NotificationsErrorCode.loadFailed,
+        ),
+      );
     }
   }
 
@@ -56,17 +62,21 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       final items = await _notificationsRepository.getByUser(uid);
       final unread = await _notificationsRepository.getUnreadCount(uid);
       if (isClosed) return;
-      emit(state.copyWith(
-        status: NotificationsStatus.success,
-        items: items,
-        unreadCount: unread,
-      ));
+      emit(
+        state.copyWith(
+          status: NotificationsStatus.success,
+          items: items,
+          unreadCount: unread,
+        ),
+      );
     } catch (_) {
       if (isClosed) return;
-      emit(state.copyWith(
-        status: NotificationsStatus.failure,
-        errorCode: NotificationsErrorCode.updateFailed,
-      ));
+      emit(
+        state.copyWith(
+          status: NotificationsStatus.failure,
+          errorCode: NotificationsErrorCode.updateFailed,
+        ),
+      );
     }
   }
 
@@ -78,17 +88,21 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       final items = await _notificationsRepository.getByUser(uid);
       final unread = await _notificationsRepository.getUnreadCount(uid);
       if (isClosed) return;
-      emit(state.copyWith(
-        status: NotificationsStatus.success,
-        items: items,
-        unreadCount: unread,
-      ));
+      emit(
+        state.copyWith(
+          status: NotificationsStatus.success,
+          items: items,
+          unreadCount: unread,
+        ),
+      );
     } catch (_) {
       if (isClosed) return;
-      emit(state.copyWith(
-        status: NotificationsStatus.failure,
-        errorCode: NotificationsErrorCode.updateFailed,
-      ));
+      emit(
+        state.copyWith(
+          status: NotificationsStatus.failure,
+          errorCode: NotificationsErrorCode.updateFailed,
+        ),
+      );
     }
   }
 }

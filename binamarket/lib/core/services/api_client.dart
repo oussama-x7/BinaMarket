@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:http/http.dart' as http;
 
 import 'package:binamarket/core/config/api_config.dart';
@@ -43,9 +44,16 @@ class ApiClient {
     if (!isEnabled) {
       throw StateError('API_BASE_URL is not configured');
     }
+    final uri = _uri(path);
+    if (kDebugMode) {
+      debugPrint('ApiClient GET $uri');
+    }
     final response = await _client
-        .get(_uri(path), headers: _headers())
+        .get(uri, headers: _headers())
         .timeout(defaultTimeout);
+    if (kDebugMode) {
+      debugPrint('ApiClient GET $uri -> ${response.statusCode}');
+    }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw HttpException(
         'GET $path failed with status ${response.statusCode}',

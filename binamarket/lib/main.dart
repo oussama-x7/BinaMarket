@@ -58,8 +58,31 @@ class BinaMarketApp extends StatefulWidget {
   State<BinaMarketApp> createState() => _BinaMarketAppState();
 }
 
-class _BinaMarketAppState extends State<BinaMarketApp> {
+class _BinaMarketAppState extends State<BinaMarketApp>
+    with WidgetsBindingObserver {
   final GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      final ctx = _navKey.currentContext;
+      if (ctx != null) {
+        unawaited(ctx.read<MarketplaceCubit>().syncIfDue());
+      }
+    }
+  }
 
   void _openAuth({required bool startOnRegister}) {
     _navKey.currentState?.push<void>(
@@ -189,23 +212,29 @@ class _BinaMarketAppState extends State<BinaMarketApp> {
             )..loadPremium(),
           ),
         ],
-        child: BlocBuilder<LocaleCubit, LocaleState>(
-          builder: (context, localeState) => MaterialApp(
-            navigatorKey: _navKey,
-            debugShowCheckedModeBanner: false,
-            locale: localeState.locale,
-            supportedLocales: LocaleCubit.supportedLocales,
-            localizationsDelegates: const [
-              AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            onGenerateTitle: (ctx) => AppLocalizations.of(ctx).appTitle,
-            theme: AppTheme.light(),
-            home: WelcomeScreen(
-              onGetStarted: () => _openAuth(startOnRegister: true),
-              onLogin: () => _openAuth(startOnRegister: false),
+        child: BlocListener<MarketplaceCubit, MarketplaceState>(
+          listenWhen: (prev, curr) => prev.syncVersion != curr.syncVersion,
+          listener: (context, _) {
+            unawaited(context.read<OrdersCubit>().loadCart());
+          },
+          child: BlocBuilder<LocaleCubit, LocaleState>(
+            builder: (context, localeState) => MaterialApp(
+              navigatorKey: _navKey,
+              debugShowCheckedModeBanner: false,
+              locale: localeState.locale,
+              supportedLocales: LocaleCubit.supportedLocales,
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              onGenerateTitle: (ctx) => AppLocalizations.of(ctx).appTitle,
+              theme: AppTheme.light(),
+              home: WelcomeScreen(
+                onGetStarted: () => _openAuth(startOnRegister: true),
+                onLogin: () => _openAuth(startOnRegister: false),
+              ),
             ),
           ),
         ),

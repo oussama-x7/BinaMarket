@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -270,16 +270,34 @@ class StoreRepository {
   /// `name + supplier_id` (products), updating in place and inserting new rows
   /// without ever deleting existing rows so `order_items` and calculator FKs
   /// stay intact. Never throws; returns [CatalogueSyncResult.failed] offline.
-  Future<CatalogueSyncResult> syncCatalogueFromBackend() async {
+  Future<CatalogueSyncResult> syncCatalogueFromBackend({
+    bool force = false,
+  }) async {
     if (!_apiClient.isEnabled) {
+      if (kDebugMode) {
+        debugPrint('StoreRepository.sync skipped: API_BASE_URL is empty');
+      }
       return const CatalogueSyncResult(CatalogueSyncStatus.disabled);
+    }
+    if (kDebugMode) {
+      debugPrint('StoreRepository.sync started (force=$force)');
     }
     try {
       final data = await _apiClient.getJson('/catalogue');
       final serverVersion = data['version'] as int?;
       final prefs = await SharedPreferences.getInstance();
       final lastVersion = prefs.getInt(catalogueVersionPrefKey);
-      if (serverVersion != null && lastVersion == serverVersion) {
+      if (kDebugMode) {
+        debugPrint(
+          'StoreRepository.sync version: server=$serverVersion, stored=$lastVersion',
+        );
+      }
+      if (!force && serverVersion != null && lastVersion == serverVersion) {
+        if (kDebugMode) {
+          debugPrint(
+            'StoreRepository.sync skipped: version $serverVersion unchanged',
+          );
+        }
         return CatalogueSyncResult(
           CatalogueSyncStatus.unchanged,
           version: serverVersion,
@@ -295,6 +313,8 @@ class StoreRepository {
 
       final db = await _dbHelper.database;
       final now = DateTime.now().toIso8601String();
+      var insertedCount = 0;
+      var updatedCount = 0;
 
       await db.transaction((txn) async {
         final supplierRemoteToLocal = <String, int>{};
@@ -367,20 +387,24 @@ class StoreRepository {
 
           var existing = await txn.query(
             DbTables.storeProducts,
-            columns: [StoreProductCols.id],
+            columns: [StoreProductCols.id, StoreProductCols.price],
             where: '${StoreProductCols.remoteId} = ?',
             whereArgs: [remoteId],
             limit: 1,
           );
+          var matchType = 'remote_id';
           if (existing.isEmpty && localSupplierId != null) {
             existing = await txn.query(
               DbTables.storeProducts,
-              columns: [StoreProductCols.id],
+              columns: [StoreProductCols.id, StoreProductCols.price],
               where:
                   '${StoreProductCols.name} = ? AND ${StoreProductCols.supplierId} = ?',
               whereArgs: [name, localSupplierId],
               limit: 1,
             );
+            matchType = existing.isNotEmpty ? 'name+supplier' : 'not found';
+          } else if (existing.isEmpty) {
+            matchType = 'not found';
           }
 
           final values = <String, Object?>{
@@ -401,14 +425,27 @@ class StoreRepository {
 
           if (existing.isNotEmpty) {
             final localId = existing.first[StoreProductCols.id] as int;
+            final oldPrice = (existing.first[StoreProductCols.price] as num?)?.toDouble();
+            if (kDebugMode) {
+              debugPrint(
+                'StoreRepository.sync product remote_id=$remoteId matched by $matchType (id=$localId): price $oldPrice -> $price',
+              );
+            }
             await txn.update(
               DbTables.storeProducts,
               values,
               where: '${StoreProductCols.id} = ?',
               whereArgs: [localId],
             );
+            updatedCount++;
           } else {
+            if (kDebugMode) {
+              debugPrint(
+                'StoreRepository.sync product remote_id=$remoteId ($matchType): inserting price=$price',
+              );
+            }
             await txn.insert(DbTables.storeProducts, values);
+            insertedCount++;
           }
         }
       });
@@ -417,12 +454,20 @@ class StoreRepository {
         await prefs.setInt(catalogueVersionPrefKey, serverVersion);
       }
 
+      if (kDebugMode) {
+        debugPrint(
+          'StoreRepository.sync completed: inserted=$insertedCount, updated=$updatedCount',
+        );
+      }
+
       return CatalogueSyncResult(
         CatalogueSyncStatus.updated,
         version: serverVersion,
       );
     } catch (e) {
-      debugPrint('StoreRepository.syncCatalogueFromBackend failed: $e');
+      if (kDebugMode) {
+        debugPrint('StoreRepository.syncCatalogueFromBackend failed: $e');
+      }
       return const CatalogueSyncResult(CatalogueSyncStatus.failed);
     }
   }

@@ -1,3 +1,5 @@
+import 'dart:async' show Timer, unawaited;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -29,6 +31,7 @@ class _StoreScreenState extends State<StoreScreen> {
   };
 
   late final TextEditingController _searchController;
+  Timer? _syncTimer;
 
   @override
   void initState() {
@@ -38,10 +41,16 @@ class _StoreScreenState extends State<StoreScreen> {
     _searchController.addListener(() {
       context.read<MarketplaceCubit>().setSearchQuery(_searchController.text);
     });
+    _syncTimer = Timer.periodic(const Duration(minutes: 3), (_) {
+      if (mounted) {
+        unawaited(context.read<MarketplaceCubit>().syncIfDue());
+      }
+    });
   }
 
   @override
   void dispose() {
+    _syncTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -73,8 +82,10 @@ class _StoreScreenState extends State<StoreScreen> {
 
   Future<void> _onAddToCart(StoreProductModel product) async {
     final l10n = AppLocalizations.of(context);
-    final selectedProjectId =
-        context.read<ProjectsCubit>().state.selectedProjectId;
+    final selectedProjectId = context
+        .read<ProjectsCubit>()
+        .state
+        .selectedProjectId;
     if (selectedProjectId == null || product.id == null) {
       _showSnackBar(l10n.storeSelectProjectFirst);
       return;
@@ -107,25 +118,17 @@ class _StoreScreenState extends State<StoreScreen> {
   (IconData, Color, Color) _previewStyle(StoreProductModel p) {
     return switch (p.category) {
       'bricks' => (
-          Icons.grid_view,
-          const Color(0xFFFFDBCD),
-          AppColors.terracotta,
-        ),
-      'steel' => (
-          Icons.reorder,
-          AppColors.surfaceContainer,
-          AppColors.primary,
-        ),
+        Icons.grid_view,
+        const Color(0xFFFFDBCD),
+        AppColors.terracotta,
+      ),
+      'steel' => (Icons.reorder, AppColors.surfaceContainer, AppColors.primary),
       _ when p.name.toLowerCase().contains('sand') => (
-          Icons.landscape,
-          AppColors.ochreFixed,
-          const Color(0xFF825422),
-        ),
-      _ => (
-          Icons.inventory_2,
-          AppColors.surfaceLow,
-          AppColors.casbah,
-        ),
+        Icons.landscape,
+        AppColors.ochreFixed,
+        const Color(0xFF825422),
+      ),
+      _ => (Icons.inventory_2, AppColors.surfaceLow, AppColors.casbah),
     };
   }
 
@@ -134,9 +137,9 @@ class _StoreScreenState extends State<StoreScreen> {
       'bricks' => (AppColors.ochreFixed, const Color(0xFF2C1600)),
       'steel' => (AppColors.surfaceHigh, AppColors.primary),
       _ when p.name.toLowerCase().contains('sand') => (
-          AppColors.surfaceLow,
-          AppColors.muted,
-        ),
+        AppColors.surfaceLow,
+        AppColors.muted,
+      ),
       _ => (AppColors.surfaceLow, AppColors.primary),
     };
   }
@@ -145,17 +148,26 @@ class _StoreScreenState extends State<StoreScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
-    final selectedProject =
-        context.select((ProjectsCubit c) => c.state.selectedProject);
+    final selectedProject = context.select(
+      (ProjectsCubit c) => c.state.selectedProject,
+    );
     final ordersLoading = context.select(
       (OrdersCubit c) => c.state.status == OrdersStatus.loading,
     );
 
     final String deliveryBannerText;
     if (selectedProject != null) {
-      final wCode = (selectedProject.wilayaCode ?? 0).toString().padLeft(2, '0');
-      final wName = _wilayaNameByCode[selectedProject.wilayaCode] ?? l10n.commonAlgeria;
-      deliveryBannerText = l10n.storeDeliveryBanner(wCode, wName, selectedProject.name);
+      final wCode = (selectedProject.wilayaCode ?? 0).toString().padLeft(
+        2,
+        '0',
+      );
+      final wName =
+          _wilayaNameByCode[selectedProject.wilayaCode] ?? l10n.commonAlgeria;
+      deliveryBannerText = l10n.storeDeliveryBanner(
+        wCode,
+        wName,
+        selectedProject.name,
+      );
     } else {
       deliveryBannerText = l10n.storeNoProjectBanner;
     }
@@ -188,289 +200,300 @@ class _StoreScreenState extends State<StoreScreen> {
               return const Center(child: CircularProgressIndicator());
             }
 
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Wilaya Context Banner
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceLow,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.03),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          decoration: const BoxDecoration(
-                            color: AppColors.white,
-                            shape: BoxShape.circle,
+            return RefreshIndicator(
+              onRefresh: () => cubit.syncIfDue(force: true),
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Wilaya Context Banner
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceLow,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.03),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
                           ),
-                          child: const Icon(
-                            Icons.local_shipping,
-                            size: 18,
-                            color: AppColors.casbah,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.storeActiveDeliveryTo,
-                                style: textTheme.labelSmall?.copyWith(
-                                  color: AppColors.muted,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.6,
-                                ),
-                              ),
-                              Text(
-                                deliveryBannerText,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.titleMedium?.copyWith(
-                                  color: AppColors.onSurface,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        GestureDetector(
-                          onTap: () => _openFilterSheet(state),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: const BoxDecoration(
                               color: AppColors.white,
-                              borderRadius: BorderRadius.circular(999),
+                              shape: BoxShape.circle,
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
+                            child: const Icon(
+                              Icons.local_shipping,
+                              size: 18,
+                              color: AppColors.casbah,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  l10n.storeChange,
-                                  style: textTheme.labelMedium?.copyWith(
-                                    color: AppColors.casbah,
-                                    fontWeight: FontWeight.w600,
+                                  l10n.storeActiveDeliveryTo,
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: AppColors.muted,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.6,
                                   ),
                                 ),
-                                const SizedBox(width: 4),
-                                const Icon(
-                                  Icons.tune,
-                                  size: 15,
-                                  color: AppColors.casbah,
+                                Text(
+                                  deliveryBannerText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.titleMedium?.copyWith(
+                                    color: AppColors.onSurface,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Search Bar
-                  Container(
-                    height: 48,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.search,
-                          color: AppColors.muted,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: TextField(
-                            controller: _searchController,
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: AppColors.onSurface,
-                            ),
-                            decoration: InputDecoration(
-                              border: InputBorder.none,
-                              hintText: l10n.storeSearchHint,
-                              hintStyle: textTheme.bodyMedium?.copyWith(
-                                color: AppColors.muted,
-                              ),
-                            ),
-                          ),
-                        ),
-                        if (_searchController.text.isNotEmpty)
+                          const SizedBox(width: 8),
                           GestureDetector(
-                            onTap: () {
-                              _searchController.clear();
-                              cubit.setSearchQuery('');
-                            },
+                            onTap: () => _openFilterSheet(state),
                             child: Container(
-                              width: 30,
-                              height: 30,
-                              decoration: const BoxDecoration(
-                                color: AppColors.surfaceLow,
-                                shape: BoxShape.circle,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
                               ),
-                              child: const Icon(
-                                Icons.close,
-                                size: 16,
-                                color: AppColors.muted,
+                              decoration: BoxDecoration(
+                                color: AppColors.white,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    l10n.storeChange,
+                                    style: textTheme.labelMedium?.copyWith(
+                                      color: AppColors.casbah,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.tune,
+                                    size: 15,
+                                    color: AppColors.casbah,
+                                  ),
+                                ],
                               ),
                             ),
                           ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 18),
+                    const SizedBox(height: 14),
 
-                  // Category Tiles
-                  StoreCategoryGrid(
-                    categories: StoreUiHelpers.categories,
-                    selectedCategoryId: state.selectedCategoryId,
-                    onSelectCategory: cubit.toggleCategory,
-                  ),
+                    // Search Bar
+                    Container(
+                      height: 48,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.search,
+                            color: AppColors.muted,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextField(
+                              controller: _searchController,
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: AppColors.onSurface,
+                              ),
+                              decoration: InputDecoration(
+                                border: InputBorder.none,
+                                hintText: l10n.storeSearchHint,
+                                hintStyle: textTheme.bodyMedium?.copyWith(
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (_searchController.text.isNotEmpty)
+                            GestureDetector(
+                              onTap: () {
+                                _searchController.clear();
+                                cubit.setSearchQuery('');
+                              },
+                              child: Container(
+                                width: 30,
+                                height: 30,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.surfaceLow,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.close,
+                                  size: 16,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
 
-                  // Amazigh Zigzag Divider
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    child: Center(
-                      child: Opacity(
-                        opacity: 0.4,
-                        child: CustomPaint(
-                          size: const Size(160, 8),
-                          painter: const _ZigzagPainter(
-                            color: Color(0xFF825422),
+                    // Category Tiles
+                    StoreCategoryGrid(
+                      categories: StoreUiHelpers.categories,
+                      selectedCategoryId: state.selectedCategoryId,
+                      onSelectCategory: cubit.toggleCategory,
+                    ),
+
+                    // Amazigh Zigzag Divider
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Center(
+                        child: Opacity(
+                          opacity: 0.4,
+                          child: CustomPaint(
+                            size: const Size(160, 8),
+                            painter: const _ZigzagPainter(
+                              color: Color(0xFF825422),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
 
-                  // Filter Chips Strip
-                  SizedBox(
-                    height: 42,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        _buildChip(
-                          textTheme,
-                          bgColor: AppColors.terracotta,
-                          textColor: AppColors.white,
-                          icon: Icons.filter_list,
-                          label: filterCount > 0
-                              ? l10n.storeFiltersCount(filterCount)
-                              : l10n.storeFilters,
-                          onTap: () => _openFilterSheet(state),
-                        ),
-                        const SizedBox(width: 8),
-                        _buildChip(
-                          textTheme,
-                          bgColor: AppColors.white,
-                          textColor: AppColors.onSurface,
-                          icon: Icons.unfold_more,
-                          label: state.sortAscending
-                              ? l10n.storeSortPriceAsc
-                              : l10n.storeSortPriceDesc,
-                          onTap: cubit.toggleSort,
-                        ),
-                        const SizedBox(width: 8),
-                        _buildChip(
-                          textTheme,
-                          bgColor: state.inStockOnly
-                              ? AppColors.ochreFixed
-                              : AppColors.white,
-                          textColor: state.inStockOnly
-                              ? const Color(0xFF2C1600)
-                              : AppColors.muted,
-                          icon: Icons.check_circle,
-                          label: l10n.storeInStock,
-                          onTap: cubit.toggleInStockOnly,
-                        ),
-                        if (state.selectedCategoryId != null) ...[
+                    // Filter Chips Strip
+                    SizedBox(
+                      height: 42,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          _buildChip(
+                            textTheme,
+                            bgColor: AppColors.terracotta,
+                            textColor: AppColors.white,
+                            icon: Icons.filter_list,
+                            label: filterCount > 0
+                                ? l10n.storeFiltersCount(filterCount)
+                                : l10n.storeFilters,
+                            onTap: () => _openFilterSheet(state),
+                          ),
                           const SizedBox(width: 8),
                           _buildChip(
                             textTheme,
-                            bgColor: AppColors.surfaceHigh,
-                            textColor: AppColors.primary,
-                            icon: Icons.close,
-                            label: DisplayLabels.storeCategory(
-                              context,
-                              state.selectedCategoryId!,
-                            ),
-                            onTap: () =>
-                                cubit.toggleCategory(state.selectedCategoryId!),
+                            bgColor: AppColors.white,
+                            textColor: AppColors.onSurface,
+                            icon: Icons.unfold_more,
+                            label: state.sortAscending
+                                ? l10n.storeSortPriceAsc
+                                : l10n.storeSortPriceDesc,
+                            onTap: cubit.toggleSort,
                           ),
+                          const SizedBox(width: 8),
+                          _buildChip(
+                            textTheme,
+                            bgColor: state.inStockOnly
+                                ? AppColors.ochreFixed
+                                : AppColors.white,
+                            textColor: state.inStockOnly
+                                ? const Color(0xFF2C1600)
+                                : AppColors.muted,
+                            icon: Icons.check_circle,
+                            label: l10n.storeInStock,
+                            onTap: cubit.toggleInStockOnly,
+                          ),
+                          if (state.selectedCategoryId != null) ...[
+                            const SizedBox(width: 8),
+                            _buildChip(
+                              textTheme,
+                              bgColor: AppColors.surfaceHigh,
+                              textColor: AppColors.primary,
+                              icon: Icons.close,
+                              label: DisplayLabels.storeCategory(
+                                context,
+                                state.selectedCategoryId!,
+                              ),
+                              onTap: () => cubit.toggleCategory(
+                                state.selectedCategoryId!,
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
+                    const SizedBox(height: 14),
 
-                  // Product Feed or Empty State
-                  if (products.isEmpty)
-                    _buildEmptyState(textTheme, cubit)
-                  else
-                    ...products.map((p) {
-                      final (icon, previewBg, previewIcon) = _previewStyle(p);
-                      final (normBg, normText) = _normColors(p);
-                      final stockCount = p.stock ?? 0;
-                      final inStock = stockCount > 0;
-                      final stockLabel = inStock
-                          ? l10n.storeInStockCount(
-                              stockCount,
-                              p.unit ?? l10n.storeUnitFallback,
-                            )
-                          : l10n.storeTempOut;
+                    // Product Feed or Empty State
+                    if (products.isEmpty)
+                      _buildEmptyState(textTheme, cubit)
+                    else
+                      ...products.map((p) {
+                        final (icon, previewBg, previewIcon) = _previewStyle(p);
+                        final (normBg, normText) = _normColors(p);
+                        final stockCount = p.stock ?? 0;
+                        final inStock = stockCount > 0;
+                        final stockLabel = inStock
+                            ? l10n.storeInStockCount(
+                                stockCount,
+                                p.unit ?? l10n.storeUnitFallback,
+                              )
+                            : l10n.storeTempOut;
 
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: StoreProductCard(
-                          productIcon: icon,
-                          previewBgColor: previewBg,
-                          previewIconColor: previewIcon,
-                          specBadge: p.specBadge ?? '',
-                          updatedLabel: p.updatedLabel ?? '',
-                          normBadge: p.normBadge ?? '',
-                          normBadgeBg: normBg,
-                          normBadgeText: normText,
-                          title: p.name,
-                          supplierName: state.supplierNameFor(p),
-                          isVerifiedSupplier: state.isVerifiedFor(p),
-                          priceText: DisplayLabels.formatNumber(context, p.price),
-                          unitText: '${l10n.currencyDa} / ${p.unit ?? l10n.storeUnitSingleFallback}',
-                          inStock: inStock,
-                          stockLabel: stockLabel,
-                          deliveryLabel: p.deliveryLabel ?? l10n.storeDeliveryAvailable,
-                          onAddToCart:
-                              ordersLoading ? () {} : () => _onAddToCart(p),
-                        ),
-                      );
-                    }),
-                ],
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: StoreProductCard(
+                            productIcon: icon,
+                            previewBgColor: previewBg,
+                            previewIconColor: previewIcon,
+                            specBadge: p.specBadge ?? '',
+                            updatedLabel: p.updatedLabel ?? '',
+                            normBadge: p.normBadge ?? '',
+                            normBadgeBg: normBg,
+                            normBadgeText: normText,
+                            title: p.name,
+                            supplierName: state.supplierNameFor(p),
+                            isVerifiedSupplier: state.isVerifiedFor(p),
+                            priceText: DisplayLabels.formatNumber(
+                              context,
+                              p.price,
+                            ),
+                            unitText:
+                                '${l10n.currencyDa} / ${p.unit ?? l10n.storeUnitSingleFallback}',
+                            inStock: inStock,
+                            stockLabel: stockLabel,
+                            deliveryLabel:
+                                p.deliveryLabel ?? l10n.storeDeliveryAvailable,
+                            onAddToCart: ordersLoading
+                                ? () {}
+                                : () => _onAddToCart(p),
+                          ),
+                        );
+                      }),
+                  ],
+                ),
               ),
             );
           },
