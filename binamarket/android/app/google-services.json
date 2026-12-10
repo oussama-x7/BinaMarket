@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "482969495267",
+    "project_id": "binamarket-d3575",
+    "storage_bucket": "binamarket-d3575.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:482969495267:android:7f585bac3be528402a07d6",
+        "android_client_info": {
+          "package_name": "com.example.binamarket"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDUsM9F84wQEzyX-CtIR5vEivFWpxxJsOw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
