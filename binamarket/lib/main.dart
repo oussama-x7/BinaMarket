@@ -11,6 +11,7 @@ import 'package:binamarket/core/localization/locale_cubit.dart';
 import 'package:binamarket/core/localization/locale_state.dart';
 import 'package:binamarket/core/locations/locations_repository.dart';
 import 'package:binamarket/core/services/api_client.dart';
+import 'package:binamarket/core/services/fcm_service.dart';
 import 'package:binamarket/l10n/app_localizations.dart';
 import 'package:binamarket/core/theme/colors.dart';
 import 'package:binamarket/core/theme/theme.dart';
@@ -42,12 +43,13 @@ import 'package:binamarket/features/store/logic/store_state.dart';
 import 'package:binamarket/features/store/presentation/screens/storeScreen.dart';
 import 'package:binamarket/features/welcome/presentation/screens/welcomeScreen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   }
+  await FcmService.initializeCore();
   runApp(const BinaMarketApp());
 }
 
@@ -66,10 +68,47 @@ class _BinaMarketAppState extends State<BinaMarketApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_initFcm());
+    });
+  }
+
+  Future<void> _initFcm() async {
+    final ctx = _navKey.currentContext;
+    if (!mounted || ctx == null) return;
+    final notificationsCubit = ctx.read<NotificationsCubit>();
+    await FcmService.instance.init(
+      onIncomingMessage: (payload) => notificationsCubit.addIncomingNotification(
+        title: payload.title,
+        body: payload.body,
+        type: payload.type,
+      ),
+      onOpenNotifications: _openNotificationsFromFcm,
+    );
+  }
+
+  void _openNotificationsFromFcm() {
+    final ctx = _navKey.currentContext;
+    if (!mounted || ctx == null) return;
+    ctx.read<NotificationsCubit>().markAllAsRead();
+    _navKey.currentState?.push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(
+            title: const Text('Notifications'),
+            backgroundColor: AppColors.surface,
+            foregroundColor: AppColors.onSurface,
+            elevation: 0,
+          ),
+          body: const NotificationScreen(),
+        ),
+      ),
+    );
   }
 
   @override
   void dispose() {
+    unawaited(FcmService.instance.dispose());
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
