@@ -105,4 +105,41 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       );
     }
   }
+
+  Future<void> addIncomingNotification({
+    required String title,
+    String? body,
+    String? type,
+  }) async {
+    try {
+      final uid =
+          state.userId ?? (await _profileRepository.getOrCreateDefaultUser()).id!;
+      await _notificationsRepository.insertLocal(
+        userId: uid,
+        title: title,
+        body: body,
+        type: type,
+      );
+      final items = await _notificationsRepository.getByUser(uid);
+      final unread = await _notificationsRepository.getUnreadCount(uid);
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          status: NotificationsStatus.success,
+          userId: uid,
+          items: items,
+          unreadCount: unread,
+          errorCode: NotificationsErrorCode.none,
+        ),
+      );
+    } catch (_) {
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          status: NotificationsStatus.failure,
+          errorCode: NotificationsErrorCode.updateFailed,
+        ),
+      );
+    }
+  }
 }
