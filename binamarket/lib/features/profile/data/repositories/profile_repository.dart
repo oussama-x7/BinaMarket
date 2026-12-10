@@ -1,0 +1,126 @@
+import 'package:binamarket/core/database/db_constants.dart';
+import 'package:binamarket/core/database/db_helper.dart';
+import 'package:binamarket/features/profile/data/models/profile_model.dart';
+
+class ProfileRepository {
+  final DbHelper _dbHelper;
+
+  ProfileRepository({DbHelper? dbHelper})
+      : _dbHelper = dbHelper ?? DbHelper.instance;
+
+  Future<List<UserModel>> getAll() async {
+    final db = await _dbHelper.database;
+    final rows = await db.query(
+      DbTables.users,
+      orderBy: '${UserCols.id} DESC',
+    );
+    return rows.map(UserModel.fromMap).toList();
+  }
+
+  Future<UserModel?> getById(int id) async {
+    final db = await _dbHelper.database;
+    final rows = await db.query(
+      DbTables.users,
+      where: '${UserCols.id} = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return UserModel.fromMap(rows.first);
+  }
+
+  Future<int> insert(UserModel user) async {
+    final db = await _dbHelper.database;
+    return db.insert(DbTables.users, user.toMap());
+  }
+
+  Future<int> update(UserModel user) async {
+    if (user.id == null) {
+      throw ArgumentError('UserModel.id must not be null for update');
+    }
+    final db = await _dbHelper.database;
+    return db.update(
+      DbTables.users,
+      user.toMap(),
+      where: '${UserCols.id} = ?',
+      whereArgs: [user.id],
+    );
+  }
+
+  Future<int> delete(int id) async {
+    final db = await _dbHelper.database;
+    return db.delete(
+      DbTables.users,
+      where: '${UserCols.id} = ?',
+      whereArgs: [id],
+    );
+  }
+
+  /// Idempotently returns the existing local user row (by email or first row),
+  /// or creates the default cached profile row if the table is empty.
+  Future<UserModel> getOrCreateDefaultUser({
+    String name = 'Oussama Bouziane',
+    String email = 'oussama.bouziane@ensia.edu.dz',
+    String phone = '0553680175',
+    int wilayaCode = 35,
+    String address = 'Lot B-14, Zemmouri',
+  }) async {
+    final db = await _dbHelper.database;
+    return db.transaction((txn) async {
+      final byEmail = await txn.query(
+        DbTables.users,
+        where: '${UserCols.email} = ?',
+        whereArgs: [email],
+        limit: 1,
+      );
+      if (byEmail.isNotEmpty) {
+        return UserModel.fromMap(byEmail.first);
+      }
+      final anyRow = await txn.query(
+        DbTables.users,
+        orderBy: '${UserCols.id} ASC',
+        limit: 1,
+      );
+      if (anyRow.isNotEmpty) {
+        return UserModel.fromMap(anyRow.first);
+      }
+      final user = UserModel(
+        name: name,
+        email: email,
+        phone: phone,
+        wilayaCode: wilayaCode,
+        address: address,
+        createdAt: DateTime.now().toIso8601String(),
+      );
+      final id = await txn.insert(DbTables.users, user.toMap());
+      return user.copyWith(id: id);
+    });
+  }
+
+  /// Upserts the local cached profile after LoginScreen authentication.
+  /// Never stores passwords.
+  // TODO: replace local upsert with real backend authentication
+  Future<UserModel> upsertFromAuth({
+    required String name,
+    required String contact,
+    int? wilayaCode,
+    int? communeId,
+  }) async {
+    final existing = await getOrCreateDefaultUser();
+    final trimmedName = name.trim();
+    final trimmedContact = contact.trim();
+    final isEmail = trimmedContact.contains('@');
+
+    final updated = existing.copyWith(
+      name: trimmedName.isNotEmpty ? trimmedName : existing.name,
+      email: isEmail ? trimmedContact : existing.email,
+      phone: (!isEmail && trimmedContact.isNotEmpty)
+          ? trimmedContact
+          : existing.phone,
+      wilayaCode: wilayaCode ?? existing.wilayaCode,
+      communeId: communeId ?? existing.communeId,
+    );
+    await update(updated);
+    return (await getById(existing.id!)) ?? updated;
+  }
+}

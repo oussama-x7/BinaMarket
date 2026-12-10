@@ -1,0 +1,525 @@
+{
+  "@@locale": "en",
+  "appTitle": "BinaMarket",
+  "currencyDa": "DA",
+
+  "phaseStudiesPermits": "Studies & Permits",
+  "phaseFoundations": "Foundations",
+  "phaseStructuralWork": "Structural Work",
+  "phaseRoofingWaterproofing": "Roofing & Waterproofing",
+  "phaseSecondFix": "Second Fix",
+  "phaseFinishesExterior": "Finishes & Exterior",
+
+  "buildingTypeHouse": "House",
+  "buildingTypeVilla": "Villa",
+  "buildingTypeBuilding": "Building",
+  "buildingTypeCommercial": "Commercial",
+
+  "orderStatusDraft": "Draft",
+  "orderStatusPending": "Pending",
+  "orderStatusConfirmed": "Confirmed",
+  "orderStatusShipped": "Shipped",
+  "orderStatusDelivered": "Delivered",
+  "orderStatusCancelled": "Cancelled",
+
+  "deliveryMethodDirect": "Direct Delivery",
+  "deliveryMethodPickup": "Supplier Pickup",
+
+  "paymentMethodEdahabia": "Edahabia",
+  "paymentMethodCib": "CIB",
+  "paymentMethodCash": "Cash on Delivery",
+
+  "serviceTypePlan": "Architectural Plan",
+  "serviceTypeVisit": "Site Visit",
+  "serviceTypeStudy": "Technical Study",
+  "serviceTypeSupervision": "Site Supervision",
+
+  "expenseSourceManual": "Manual",
+  "expenseSourceOrder": "Order",
+
+  "categoryAll": "All",
+  "categoryCement": "Cement",
+  "categorySteel": "Steel",
+  "categoryAggregates": "Aggregates",
+  "categoryBricks": "Bricks",
+
+  "materialPortlandCement": "Portland Cement",
+  "materialRebarSteel": "Rebar Steel",
+  "materialHollowBricks": "Hollow Bricks",
+  "materialWashedSand": "Washed Sand",
+  "materialGravel": "Gravel",
+
+  "notifCategoryExperts": "Experts",
+  "notifCategorySite": "Site",
+  "notifCategoryQuotesOrders": "Quotes & Orders",
+
+  "navProject": "Project",
+  "navMarket": "Market",
+  "navPremium": "Premium",
+  "navProfile": "Profile",
+
+  "headerNewProject": "+ New Project",
+  "headerNoProjectsYet": "No Projects Yet",
+  "headerNotificationsTooltip": "Notifications",
+
+  "welcomeHeadline": "Let's Build Algeria",
+  "welcomeSubtitle": "Plan, budget, and build your construction project.",
+  "welcomeGetStarted": "Get Started",
+  "welcomeSignIn": "Sign In",
+
+  "loginSubtitle": "Your construction site with peace of mind",
+  "loginTabSignIn": "Sign In",
+  "loginTabCreateAccount": "Create Account",
+  "loginFooter": "BinaMarket • Built for Algeria's builders",
+  "loginPhoneOrEmail": "Phone or Email",
+  "loginPhoneOrEmailHint": "0550 12 34 56 or name@domain.dz",
+  "loginRequired": "Required",
+  "loginPassword": "Password",
+  "loginForgotPassword": "Forgot password?",
+  "loginMin6Chars": "Minimum 6 characters",
+  "loginDirectAccessInfo": "Direct access to your site quotes, material orders, and negotiated contractor rates.",
+  "loginFullName": "Full Name",
+  "loginInvalidContact": "Invalid contact",
+  "loginPasswordMin8Hint": "8 characters min.",
+  "loginSecurityLevel": "Security level",
+  "loginStrengthWeak": "Weak",
+  "loginStrengthMedium": "Medium",
+  "loginStrengthStrong": "Strong",
+  "loginWilayaHint": "Wilaya",
+  "loginCommuneHint": "Commune",
+  "loginExactAddressInfo": "Exact street address is never required.",
+  "loginCreateMyAccount": "Create My Account",
+
+  "langChooseTitle": "Choose Language",
+  "langChooseSubtitle": "Select the display language",
+  "langEnglishSubtitle": "Default (LTR reading direction)",
+  "langFrenchSubtitle": "french language (LTR)",
+  "langArabicSubtitle": "Right-to-left reading (RTL)",
+  "langApplyChanges": "apply Changes",
+  "langActive": "Active",
+
+  "unitSqm": "m²",
+  "createProjectTitle": "New Project",
+  "createProjectStep1Of2": "STEP 1 OF 2",
+  "createProject50Complete": "50% complete",
+  "createProjectSiteSpecs": "Site Specifications",
+  "createProjectBuildingType": "BUILDING TYPE",
+  "createProjectHouseSub": "GF+1, Villa",
+  "createProjectSchool": "School",
+  "createProjectSchoolSub": "Educational",
+  "createProjectBuildingSub": "Commercial",
+  "createProjectNameLabel": "Project Name",
+  "createProjectNameHint": "e.g. Family Villa - Boumerdès",
+  "createProjectNameError": "Enter a project name",
+  "createProjectWilayaLabel": "Site Wilaya",
+  "createProjectWilayaHint": "Select Wilaya",
+  "createProjectLandArea": "Land Area",
+  "createProjectBudget": "Allocated Budget",
+  "createProjectEstimateInfo": "We estimate total cost and distribute your budget across phases based on material rates in your wilaya.",
+  "createProjectSubmit": "Estimate My Project",
+  "createProjectBreakdownPreview": "Phase Breakdown Preview",
+  "createProjectAuto": "AUTO",
+  "createProjectStructuralShort": "Structural",
+  "createProjectSecondFixShort": "Second Fix",
+  "createProjectFinishesShort": "Finishes",
+
+  "trackAddExpenseTitle": "Add Site Expense",
+  "trackExpenseDescLabel": "Description",
+  "trackExpenseDescHint": "e.g. Steel Rebar 12mm",
+  "trackExpenseAmountLabel": "Amount (DA)",
+  "trackExpenseAmountHint": "e.g. 65000",
+  "trackExpenseCategoryLabel": "Phase / Category",
+  "commonCancel": "Cancel",
+  "commonAdd": "Add",
+  "commonAlgeria": "Algeria",
+  "commonGeneral": "General",
+  "trackNoProjectsTitle": "No Projects Yet",
+  "trackNoProjectsDesc": "Create your first construction project to track your budget, phases, and material expenses.",
+  "trackCreateFirstProject": "Create First Project",
+  "trackWilayaPrefix": "Wilaya {code} – {name}",
+  "@trackWilayaPrefix": {
+    "placeholders": {
+      "code": {"type": "String"},
+      "name": {"type": "String"}
+    }
+  },
+  "trackNewLot": "New Lot",
+  "trackBudgetLabel": "BUDGET",
+  "trackSpentLabel": "SPENT",
+  "trackRemainingLabel": "REMAINING",
+  "trackSegmentBudget": "Budget",
+  "trackSegmentRoadmap": "Roadmap",
+  "trackSegmentTracking": "Tracking",
+  "trackForecastRange": "FORECAST RANGE",
+  "trackOnBudget": "On Budget",
+  "trackIndicativeEstimate": "Indicative estimate based on {wilaya} market rates.",
+  "@trackIndicativeEstimate": {
+    "placeholders": {
+      "wilaya": {"type": "String"}
+    }
+  },
+  "trackPhaseBreakdown": "Phase Breakdown",
+  "trackKeyStagesCount": "{count, plural, =1{1 key stage} other{{count} key stages}}",
+  "@trackKeyStagesCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "trackCalculateNeeds": "Calculate Material Needs",
+  "trackSiteRoadmap": "Site Roadmap",
+  "trackPhasesDoneOf": "{done} of {total} done",
+  "@trackPhasesDoneOf": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "trackPhaseDone": "Completed",
+  "trackPhaseInProgress": "In Progress",
+  "trackPhaseUpcoming": "Upcoming",
+  "trackMarkCompleted": "Mark as Completed",
+  "trackViewMaterialsForStage": "View materials for this stage",
+  "trackOverallProgress": "Overall Site Progress",
+  "trackPhaseBudgetAlert": "Phase Budget Alert",
+  "trackPhaseBudgetAlertDesc": "{phase} is at {percent}% of its allocated budget.",
+  "@trackPhaseBudgetAlertDesc": {
+    "placeholders": {
+      "phase": {"type": "String"},
+      "percent": {"type": "int"}
+    }
+  },
+  "trackRecentExpenses": "Recent Expenses",
+  "trackNoExpensesYet": "No expenses recorded yet.",
+  "trackSiteExpenseFallback": "Site Expense",
+
+  "calcFormulaTitle": "How Quantities Are Estimated",
+  "calcFormulaBody": "Material quantities are scaled from standard Algerian structural work ratios per built m², multiplied by the number of floors and your chosen waste & cutting margin.",
+  "calcGotIt": "Got it",
+  "calcNoActiveProject": "No active project",
+  "calcEstimateSaved": "Material estimate saved to project.",
+  "calcTitle": "Material Calculator",
+  "calcNeedsEstimation": "Needs Estimation",
+  "calcCalibratedPerSqm": "Calibrated per built m²",
+  "calcStructuralMasonry": "STRUCTURAL & MASONRY",
+  "calcViewingOffersFor": "Viewing marketplace offers for {material}",
+  "@calcViewingOffersFor": {
+    "placeholders": {
+      "material": {"type": "String"}
+    }
+  },
+  "calcSelectProjectFirst": "Please create or select a project first.",
+  "calcOpeningAllOffers": "Opening marketplace offers for this estimate",
+  "calcParamsTitle": "Calculation Parameters",
+  "calcHelpTooltip": "Calculation help",
+  "calcBuiltGroundArea": "Built Ground Area",
+  "calcGrossArea": "GROSS AREA",
+  "calcNumLevels": "Number of Levels (Floors)",
+  "calcStructureTag": "Structure",
+  "calcWasteMargin": "Waste & Cutting Margin",
+  "calcSiteAccuracyTag": "Site accuracy",
+  "calcRecommendedMargin": "Recommended for Algerian sites: 50% to 70%",
+  "calcCalculateNeeds": "Calculate Needs",
+  "calcEstimatedBudget": "ESTIMATED MATERIALS BUDGET",
+  "calcAlgerianDinar": "Algerian Dinar",
+  "calcStructuralRatioNote": "Represents ~42% of estimated structural work cost for this building size.",
+  "calcDisclaimer": "Indicative estimate based on average DZD market rates. It does not replace a formal assessment by a civil engineer or an approved engineering office (DPA).",
+  "calcSavedButton": "Estimate Saved!",
+  "calcSaveToProject": "Save to Project",
+  "calcViewOffers": "View Offers",
+
+  "storeSelectProjectFirst": "Please create or select a project first.",
+  "storeAddedToCart": "Added {product} to cart ({count, plural, =1{1 item} other{{count} items}}).",
+  "@storeAddedToCart": {
+    "placeholders": {
+      "product": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "storeDeliveryBanner": "Wilaya {code} – {name} ({project})",
+  "@storeDeliveryBanner": {
+    "placeholders": {
+      "code": {"type": "String"},
+      "name": {"type": "String"},
+      "project": {"type": "String"}
+    }
+  },
+  "storeNoProjectBanner": "Select or create a project for delivery",
+  "storeActiveDeliveryTo": "ACTIVE DELIVERY TO",
+  "storeChange": "Change",
+  "storeSearchHint": "Cement, bricks, steel...",
+  "storeFiltersCount": "Filters ({count})",
+  "@storeFiltersCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "storeFilters": "Filters",
+  "storeSortPriceAsc": "Sort: Price ↑",
+  "storeSortPriceDesc": "Sort: Price ↓",
+  "storeInStock": "In Stock",
+  "storeInStockCount": "In stock ({count} {unit})",
+  "@storeInStockCount": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "unit": {"type": "String"}
+    }
+  },
+  "storeUnitFallback": "units",
+  "storeUnitSingleFallback": "unit",
+  "storeTempOut": "Temporarily out",
+  "storeDeliveryAvailable": "Delivery available",
+  "storeEmptyTitle": "No matching materials",
+  "storeEmptySubtitle": "Try clearing your search or expanding the price range.",
+  "storeResetFilters": "Reset Filters",
+  "storeMaterialCategories": "Material Categories",
+  "storeTradesCount": "{count} TRADES",
+  "@storeTradesCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "storeFilterTitle": "Filter Materials",
+  "storeReset": "Reset",
+  "storePriceRangeLabel": "Price Range (DA)",
+  "storePriceRangeValue": "{min} to {max} DA",
+  "@storePriceRangeValue": {
+    "placeholders": {
+      "min": {"type": "String"},
+      "max": {"type": "String"}
+    }
+  },
+  "storeFilterInStockTitle": "In Stock Only",
+  "storeFilterInStockSub": "Immediate availability at depot",
+  "storeFilterDeliveryTitle": "Delivery to My Wilaya",
+  "storeFilterDeliverySub": "Boumerdès (35) and nearby communes",
+  "storeFilterVerifiedTitle": "Verified Suppliers",
+  "storeFilterVerifiedSub": "Commercial register & quality certified",
+  "storeApplyFilters": "Apply Filters",
+
+  "deliveryConfirmOrderBtn": "Confirm Order ({amount} DA)",
+  "@deliveryConfirmOrderBtn": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "deliveryMySiteCart": "My Site Cart",
+  "deliveryStep1Of2": "STEP 1/2",
+  "deliverySummaryStepLabel": "1. Summary & Delivery",
+  "deliverySupplierFallback": "BinaMarket Supplier",
+  "deliveryWilayaLabel": "Wilaya {name}",
+  "@deliveryWilayaLabel": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "deliveryVerified": "Verified",
+  "deliveryQuantity": "Quantity",
+  "deliveryMethodTitle": "Delivery Method",
+  "deliveryDestinationSite": "DESTINATION SITE",
+  "deliveryAddressHint": "Delivery street / site address",
+  "deliveryTruckAvailable": "15t dump truck delivery available",
+  "deliveryWilayaUnavailable": "Delivery unavailable in this wilaya",
+  "deliveryDirectTitle": "Direct site delivery",
+  "deliveryDirectDetail": "Estimated time: 24 to 48h",
+  "deliveryPickupTitle": "Supplier pickup",
+  "deliveryPickupDetail": "{wilaya} Depot • Ready in 4h",
+  "@deliveryPickupDetail": {
+    "placeholders": {
+      "wilaya": {"type": "String"}
+    }
+  },
+  "deliveryFreePrice": "0 DA",
+  "deliveryAssignProjectHub": "Assign to Project Hub",
+  "deliveryAssignProjectDesc": "Link this supply order to automatically deduct the amount from the execution phase.",
+  "deliveryActivePhaseFallback": "Active Phase",
+  "deliveryPaymentOnDeliveryTitle": "Payment on Delivery",
+  "deliveryPaymentOnDeliveryDesc": "Payment arranged directly with the supplier on-site (Cash, Certified Check, or Bank Transfer).",
+  "deliveryOrderSummary": "Order Summary",
+  "deliveryMaterialsSubtotal": "Materials subtotal ({count, plural, =1{1 item} other{{count} items}})",
+  "@deliveryMaterialsSubtotal": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "deliveryLogisticsFee": "Logistics & truck fee",
+  "deliveryOrderTotal": "ORDER TOTAL",
+  "deliveryRemainingImpact": "Remaining budget impact",
+  "deliveryBudgetRemainsPct": "{percent}% of project budget remains.",
+  "@deliveryBudgetRemainsPct": {
+    "placeholders": {
+      "percent": {"type": "int"}
+    }
+  },
+  "deliveryCartEmptyTitle": "Your cart is empty",
+  "deliveryNoProjectTitle": "No active project yet",
+  "deliveryCartEmptyDesc": "Select the aggregates, binders, and steel needed for your floor slab.",
+  "deliveryNoProjectDesc": "Create a construction project first to order materials and schedule deliveries to your site.",
+  "deliveryBrowseHint": "Browse the marketplace to add materials.",
+  "deliveryBrowseMaterials": "Browse Materials",
+  "deliveryChoosePayment": "Choose Payment Method",
+  "deliveryTotalToPay": "Total to pay: {amount} DA",
+  "@deliveryTotalToPay": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "deliveryEdahabiaTitle": "Edahabia (Algérie Poste)",
+  "deliveryEdahabiaSub": "Pay with your Edahabia card / RIP",
+  "deliveryCibTitle": "CIB Bank Card",
+  "deliveryCibSub": "Pay with your Algerian CIB card / RIP",
+  "deliveryCashTitle": "Cash on Delivery (By Hand)",
+  "deliveryCashSub": "Pay in cash when materials arrive on site",
+  "deliveryEdahabiaDetails": "Edahabia Card & RIP Details",
+  "deliveryCibDetails": "CIB Card & RIP Details",
+  "deliveryCardRipHint": "RIP / Card Number (16–20 digits)",
+  "deliveryCardRipError": "Enter a valid card or RIP number",
+  "deliveryCardHolderHint": "Cardholder Full Name",
+  "deliveryCardHolderError": "Enter cardholder name",
+  "deliveryCardExpiryHint": "MM/YY",
+  "deliveryCardCvvHint": "CVV",
+  "deliveryCardCvvError": "3 digits",
+  "deliveryCashNote": "Pay in cash directly upon unloading and quality verification at your site.",
+  "deliveryEdahabiaShort": "Edahabia Card / RIP",
+  "deliveryCibShort": "CIB Bank Card / RIP",
+  "deliveryPayConfirmBtn": "Pay & Confirm ({amount} DA)",
+  "@deliveryPayConfirmBtn": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "deliveryConfirmCashBtn": "Confirm Cash Order",
+  "deliveryOrderSentTitle": "Order Sent Successfully!",
+  "deliveryOrderConfirmedBadge": "{orderNumber} • Order Confirmed",
+  "@deliveryOrderConfirmedBadge": {
+    "placeholders": {
+      "orderNumber": {"type": "String"}
+    }
+  },
+  "deliveryOrderSentDesc": "The preparation slip has been sent to the depot. The logistics manager will call you to confirm truck access.",
+  "deliveryEstDateLabel": "Estimated delivery date",
+  "deliveryEstDateDirect": "Tomorrow, 08:30 - 11:30",
+  "deliveryEstDatePickup": "Pickup within 4h",
+  "deliveryLocationLabel": "Location",
+  "deliveryPaymentMethodLabel": "Payment method",
+  "deliveryTotalDueLabel": "Total due",
+  "deliveryViewInTracker": "View in Project Tracker",
+  "deliveryContinueShopping": "Continue Shopping",
+
+  "profileMemberType": "Individual Member",
+  "profileProjectsSection": "Projects & Construction",
+  "profileActiveCount": "{count} active",
+  "@profileActiveCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "profileMyProjects": "My Projects",
+  "profileNewProject": "+ New Construction Project",
+  "profileQuotesOrders": "Quotes & Market Orders",
+  "profileScheduledDeliveries": "2 scheduled deliveries",
+  "profileAppPreferences": "App Preferences",
+  "profileLanguage": "Language",
+  "profileDefaultWilaya": "Default Wilaya",
+  "profileNotificationsTitle": "Construction Notification",
+  "profileNotificationsSub": "Delivery reminders & budget alerts",
+  "profileSupportSection": "Support & legal",
+  "profileHelpSupport": "Help & Technical Support",
+  "profileHelpSupportSub": "Construction FAQ , direct contact",
+  "profileAbout": "About BinaaMarket",
+  "profileAboutSub": "Version 1.00.0 • Made for Algeria ",
+  "profileSignOut": "Sign Out",
+  "profileFooter": "BinaaMarket • Building Algeria with confidence",
+
+  "personalInfoTitle": "Personal Information",
+  "personalInfoUpdated": "Personal information updated successfully.",
+  "personalInfoUpdateFailed": "Failed to update personal information.",
+  "personalInfoFullNameLabel": "Full Name",
+  "personalInfoFullNameError": "Please Enter your full name ",
+  "personalInfoPhoneLabel": "Phone Number (+213)",
+  "personalInfoEmailLabel": "Email Address",
+  "personalInfoAddressLabel": "Default Site / Address",
+  "personalInfoSaveChanges": "Save Changes",
+  "personalInfoPrivacyNotice": "Your details are strictly protected. They are only shared with material depots and contractors you explicitly approve on a quote.",
+  "wilayaPickerTitle": "Select Default Wilaya",
+  "wilayaPickerSubtitle": "Tap on the map or choose from the list",
+  "wilayaPickerSearchHint": "Search by name or code (e.g. 43, Mila)...",
+  "wilayaPickerConfirm": "Confirm ({code} - {name})",
+  "@wilayaPickerConfirm": {
+    "placeholders": {
+      "code": {"type": "String"},
+      "name": {"type": "String"}
+    }
+  },
+
+  "notifFilterAll": "All",
+  "notifFilterQuotesOrders": "Quotes & Orders",
+  "notifFilterExperts": "DPA/CTC Experts",
+  "notifFilterSite": "Site",
+  "notifActionView": "View",
+  "notifActionSlipDetails": "Slip Details",
+  "notifActionDetails": "Details",
+  "notifTitle": "Activities & Alerts",
+  "notifUnreadCount": "{count} unread",
+  "@notifUnreadCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "notifUpToDate": "Up to date",
+  "notifMarkAll": "Mark all",
+  "notifAllRead": "All read",
+  "notifSectionToday": "Today",
+  "notifSectionYesterday": "Yesterday",
+  "notifSectionThisWeek": "This Week",
+  "notifSyncNotePrefix": "All your alerts and contract milestones are automatically synced with your site log ",
+
+  "premiumSubmitFailed": "Failed to submit request. Please try again.",
+  "premiumTabCatalog": "Experts Catalog",
+  "premiumTabRequest": "Request Form",
+  "premiumDpaCertifiedCaps": "DPA CERTIFIED",
+  "premiumBadge": "BinaMarket Premium",
+  "premiumHeroTitle": "Work with Certified Experts",
+  "premiumHeroSubtitle": "Certified support to secure your blueprints, technical compliance, and construction budget.",
+  "premiumMetricArchitects": "Architects Board",
+  "premiumMetricResponse": "Response Time",
+  "premiumMetricQuote": "Initial Quote",
+  "premiumKeyServices": "Our Key Services",
+  "premiumModulesCount": "{count} modules",
+  "@premiumModulesCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "premiumRecommendedPros": "Recommended Professionals",
+  "premiumRecommendedWilayas": "Boumerdès (35) & Algiers (16)",
+  "premiumRequestBtn": "Request",
+  "premiumCustomService": "CUSTOM SERVICE",
+  "premiumRequestExpert": "Request an Expert",
+  "premiumCloseTooltip": "Close",
+  "premiumSelectedService": "Selected service",
+  "premiumDpaCertified": "DPA Certified",
+  "premiumTargetProject": "Target project",
+  "premiumOtherSite": "Other unlisted site",
+  "premiumNeedsDetails": "Details about your needs",
+  "premiumEditableExample": "Editable example",
+  "premiumNeedsHint": "Briefly describe your needs",
+  "premiumCallbackMethod": "Preferred callback method",
+  "premiumWhatsapp": "WhatsApp",
+  "premiumPricingNote": "Pricing is provided directly with no obligation by the certified professional before any work begins.",
+  "premiumSendRequest": "Send Request",
+  "premiumRequestSentTitle": "Request Sent!",
+  "premiumRequestSentDesc": "A certified professional will contact you within 24 business hours.",
+  "premiumCloseAction": "CLOSE",
+  "premiumAvailable": "Available",
+  "premiumAllAlgeria": "All Algeria",
+  "premiumServiceArchPlans": "Architectural Plans",
+  "premiumServiceProConsult": "Professional Consultation",
+  "premiumBoardArchitectFallback": "Board-Certified DPA Architect",
+  "premiumCivilEngFallback": "Civil Engineering Specialist",
+
+  "errorGeneric": "Something went wrong. Please try again.",
+  "errorSelectProject": "Please create or select a project first.",
+  "errorInvalidQuantity": "Quantity must be greater than 0.",
+  "errorEmptyOrder": "Cannot place an empty order.",
+  "errorDeliveryUnavailable": "Direct delivery is not available in this wilaya."
+}

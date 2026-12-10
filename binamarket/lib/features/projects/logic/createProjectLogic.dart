@@ -1,0 +1,45 @@
+import 'package:flutter/material.dart';
+
+import 'package:binamarket/core/constants/algeria_wilayas.dart';
+
+class CreateProjectLogic extends ChangeNotifier {
+  final formKey = GlobalKey<FormState>();
+
+  final nameController = TextEditingController(text: 'Villa R+1 Ouled Fayet');
+  final areaController = TextEditingController(text: '240');
+  final budgetController = TextEditingController(text: '6500000');
+
+  String _buildingType = 'House';
+  Wilaya _selectedWilaya = algeriaWilayas[15]; // 16 - Alger
+
+  String get buildingType => _buildingType;
+  Wilaya get selectedWilaya => _selectedWilaya;
+
+  void setBuildingType(String type) {
+    if (_buildingType == type) return;
+    _buildingType = type;
+    notifyListeners();
+  }
+
+  void setWilaya(Wilaya wilaya) {
+    if (_selectedWilaya.code == wilaya.code) return;
+    _selectedWilaya = wilaya;
+    notifyListeners();
+  }
+
+  bool validate() => formKey.currentState?.validate() ?? false;
+
+  double get parsedArea =>
+      double.tryParse(areaController.text.replaceAll(' ', '')) ?? 240.0;
+
+  double get parsedBudget =>
+      double.tryParse(budgetController.text.replaceAll(' ', '')) ?? 6500000.0;
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    areaController.dispose();
+    budgetController.dispose();
+    super.dispose();
+  }
+}
