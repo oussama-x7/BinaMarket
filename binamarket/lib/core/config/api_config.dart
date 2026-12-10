@@ -1,11 +1,12 @@
 /// Backend API configuration.
 ///
-/// Defaults to empty (`''`) so sync is disabled and the app runs purely offline
-/// unless `--dart-define=API_BASE_URL=...` is provided.
+/// Defaults `API_BASE_URL` to `'https://binamarket.onrender.com'` and can be
+/// overridden via `--dart-define=API_BASE_URL=...` (pass an empty string to
+/// disable sync).
 abstract final class ApiConfig {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: '',
+    defaultValue: 'https://binamarket.onrender.com',
   );
 
   static const String apiKey = String.fromEnvironment(

@@ -15,13 +15,12 @@ class ProjectsCubit extends Cubit<ProjectsState> {
   final Future<SharedPreferences> Function() _prefsProvider;
 
   ProjectsCubit({
-    required ProjectsRepository projectsRepository,
+    required this._projectsRepository,
     required ProfileRepository profileRepository,
     Future<SharedPreferences> Function()? prefsProvider,
-  })  : _projectsRepository = projectsRepository,
-        _profileRepository = profileRepository,
-        _prefsProvider = prefsProvider ?? SharedPreferences.getInstance,
-        super(const ProjectsState());
+  }) : _profileRepository = profileRepository,
+       _prefsProvider = prefsProvider ?? SharedPreferences.getInstance,
+       super(const ProjectsState());
 
   Future<void> init() async {
     emit(state.copyWith(status: ProjectsStatus.loading, clearError: true));
@@ -44,21 +43,25 @@ class ProjectsCubit extends Cubit<ProjectsState> {
       }
 
       if (isClosed) return;
-      emit(state.copyWith(
-        status: ProjectsStatus.success,
-        userId: userId,
-        summaries: summaries,
-        selectedProjectId: resolvedId,
-        clearSelectedProjectId: resolvedId == null,
-      ));
+      emit(
+        state.copyWith(
+          status: ProjectsStatus.success,
+          userId: userId,
+          summaries: summaries,
+          selectedProjectId: resolvedId,
+          clearSelectedProjectId: resolvedId == null,
+        ),
+      );
     } catch (e) {
       debugPrint('ProjectsCubit.init failed: $e');
       if (isClosed) return;
-      emit(state.copyWith(
-        status: ProjectsStatus.failure,
-        errorCode: ProjectsErrorCode.unexpected,
-        debugError: e.toString(),
-      ));
+      emit(
+        state.copyWith(
+          status: ProjectsStatus.failure,
+          errorCode: ProjectsErrorCode.unexpected,
+          debugError: e.toString(),
+        ),
+      );
     }
   }
 
@@ -77,20 +80,24 @@ class ProjectsCubit extends Cubit<ProjectsState> {
         resolvedId = summaries.first.project.id;
       }
       if (isClosed) return;
-      emit(state.copyWith(
-        status: ProjectsStatus.success,
-        summaries: summaries,
-        selectedProjectId: resolvedId,
-        clearSelectedProjectId: resolvedId == null,
-      ));
+      emit(
+        state.copyWith(
+          status: ProjectsStatus.success,
+          summaries: summaries,
+          selectedProjectId: resolvedId,
+          clearSelectedProjectId: resolvedId == null,
+        ),
+      );
     } catch (e) {
       debugPrint('ProjectsCubit.refreshProjects failed: $e');
       if (isClosed) return;
-      emit(state.copyWith(
-        status: ProjectsStatus.failure,
-        errorCode: ProjectsErrorCode.unexpected,
-        debugError: e.toString(),
-      ));
+      emit(
+        state.copyWith(
+          status: ProjectsStatus.failure,
+          errorCode: ProjectsErrorCode.unexpected,
+          debugError: e.toString(),
+        ),
+      );
     }
   }
 
@@ -112,14 +119,17 @@ class ProjectsCubit extends Cubit<ProjectsState> {
     required double areaM2,
     required double totalBudget,
   }) async {
-    emit(state.copyWith(
-      status: ProjectsStatus.loading,
-      clearError: true,
-      clearLastCreatedProjectId: true,
-    ));
+    emit(
+      state.copyWith(
+        status: ProjectsStatus.loading,
+        clearError: true,
+        clearLastCreatedProjectId: true,
+      ),
+    );
     try {
       final userId =
-          state.userId ?? (await _profileRepository.getOrCreateDefaultUser()).id!;
+          state.userId ??
+          (await _profileRepository.getOrCreateDefaultUser()).id!;
       final project = ProjectModel(
         userId: userId,
         name: name.trim(),
@@ -131,8 +141,8 @@ class ProjectsCubit extends Cubit<ProjectsState> {
         createdAt: DateTime.now().toIso8601String(),
       );
 
-      final createdId =
-          await _projectsRepository.createProjectWithDefaultPhases(project);
+      final createdId = await _projectsRepository
+          .createProjectWithDefaultPhases(project);
       if (createdId <= 0) {
         throw StateError('Insert returned invalid id $createdId');
       }
@@ -142,21 +152,25 @@ class ProjectsCubit extends Cubit<ProjectsState> {
       await prefs.setInt(selectedProjectPrefKey, createdId);
 
       if (isClosed) return;
-      emit(state.copyWith(
-        status: ProjectsStatus.success,
-        userId: userId,
-        summaries: summaries,
-        selectedProjectId: createdId,
-        lastCreatedProjectId: createdId,
-      ));
+      emit(
+        state.copyWith(
+          status: ProjectsStatus.success,
+          userId: userId,
+          summaries: summaries,
+          selectedProjectId: createdId,
+          lastCreatedProjectId: createdId,
+        ),
+      );
     } catch (e) {
       debugPrint('ProjectsCubit.createProject failed: $e');
       if (isClosed) return;
-      emit(state.copyWith(
-        status: ProjectsStatus.failure,
-        errorCode: ProjectsErrorCode.unexpected,
-        debugError: e.toString(),
-      ));
+      emit(
+        state.copyWith(
+          status: ProjectsStatus.failure,
+          errorCode: ProjectsErrorCode.unexpected,
+          debugError: e.toString(),
+        ),
+      );
     }
   }
 
@@ -174,14 +188,16 @@ class ProjectsCubit extends Cubit<ProjectsState> {
       }
 
       final userId =
-          state.userId ?? (await _profileRepository.getOrCreateDefaultUser()).id!;
+          state.userId ??
+          (await _profileRepository.getOrCreateDefaultUser()).id!;
       final summaries = await _projectsRepository.getProjectSummaries(userId);
 
       int? nextSelectedId = state.selectedProjectId;
       if (nextSelectedId == projectId ||
           !summaries.any((s) => s.project.id == nextSelectedId)) {
-        nextSelectedId =
-            summaries.isNotEmpty ? summaries.first.project.id : null;
+        nextSelectedId = summaries.isNotEmpty
+            ? summaries.first.project.id
+            : null;
       }
 
       final prefs = await _prefsProvider();
@@ -192,21 +208,25 @@ class ProjectsCubit extends Cubit<ProjectsState> {
       }
 
       if (isClosed) return;
-      emit(state.copyWith(
-        status: ProjectsStatus.success,
-        userId: userId,
-        summaries: summaries,
-        selectedProjectId: nextSelectedId,
-        clearSelectedProjectId: nextSelectedId == null,
-      ));
+      emit(
+        state.copyWith(
+          status: ProjectsStatus.success,
+          userId: userId,
+          summaries: summaries,
+          selectedProjectId: nextSelectedId,
+          clearSelectedProjectId: nextSelectedId == null,
+        ),
+      );
     } catch (e) {
       debugPrint('ProjectsCubit.deleteProject failed: $e');
       if (isClosed) return;
-      emit(state.copyWith(
-        status: ProjectsStatus.failure,
-        errorCode: ProjectsErrorCode.unexpected,
-        debugError: e.toString(),
-      ));
+      emit(
+        state.copyWith(
+          status: ProjectsStatus.failure,
+          errorCode: ProjectsErrorCode.unexpected,
+          debugError: e.toString(),
+        ),
+      );
     }
   }
 }

@@ -34,7 +34,7 @@ class SettingsSection extends StatelessWidget {
                   color: AppColors.muted,
                 ),
               ),
-              if (trailing != null) trailing!,
+              ?trailing,
             ],
           ),
         ),

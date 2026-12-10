@@ -10,39 +10,45 @@ class PremiumCubit extends Cubit<PremiumState> {
   final ProfileRepository _profileRepository;
 
   PremiumCubit({
-    required PremiumRepository premiumRepository,
+    required this._premiumRepository,
     required ProfileRepository profileRepository,
-  })  : _premiumRepository = premiumRepository,
-        _profileRepository = profileRepository,
-        super(const PremiumState());
+  }) : _profileRepository = profileRepository,
+       super(const PremiumState());
 
   Future<void> loadPremium({int? userId, String? specialty}) async {
-    emit(state.copyWith(
-      status: PremiumStatus.loading,
-      errorCode: PremiumErrorCode.none,
-    ));
+    emit(
+      state.copyWith(
+        status: PremiumStatus.loading,
+        errorCode: PremiumErrorCode.none,
+      ),
+    );
     try {
       final resolvedUserId =
           userId ?? (await _profileRepository.getOrCreateDefaultUser()).id!;
       await _premiumRepository.seedProfessionalsIfEmpty();
-      final pros =
-          await _premiumRepository.getProfessionals(specialty: specialty);
+      final pros = await _premiumRepository.getProfessionals(
+        specialty: specialty,
+      );
       final reqs = await _premiumRepository.getRequestsByUser(resolvedUserId);
       if (isClosed) return;
-      emit(state.copyWith(
-        status: PremiumStatus.success,
-        userId: resolvedUserId,
-        professionals: pros,
-        requests: reqs,
-        selectedSpecialty: specialty,
-        clearSelectedSpecialty: specialty == null,
-      ));
+      emit(
+        state.copyWith(
+          status: PremiumStatus.success,
+          userId: resolvedUserId,
+          professionals: pros,
+          requests: reqs,
+          selectedSpecialty: specialty,
+          clearSelectedSpecialty: specialty == null,
+        ),
+      );
     } catch (_) {
       if (isClosed) return;
-      emit(state.copyWith(
-        status: PremiumStatus.failure,
-        errorCode: PremiumErrorCode.loadFailed,
-      ));
+      emit(
+        state.copyWith(
+          status: PremiumStatus.failure,
+          errorCode: PremiumErrorCode.loadFailed,
+        ),
+      );
     }
   }
 
@@ -54,14 +60,17 @@ class PremiumCubit extends Cubit<PremiumState> {
     double? price,
     String? attachmentPath,
   }) async {
-    emit(state.copyWith(
-      status: PremiumStatus.loading,
-      errorCode: PremiumErrorCode.none,
-      clearLastSubmittedRequestId: true,
-    ));
+    emit(
+      state.copyWith(
+        status: PremiumStatus.loading,
+        errorCode: PremiumErrorCode.none,
+        clearLastSubmittedRequestId: true,
+      ),
+    );
     try {
       final uid =
-          state.userId ?? (await _profileRepository.getOrCreateDefaultUser()).id!;
+          state.userId ??
+          (await _profileRepository.getOrCreateDefaultUser()).id!;
       final serviceType =
           PremiumRepository.serviceNameToDbType[serviceName] ?? 'consultation';
 
@@ -84,18 +93,22 @@ class PremiumCubit extends Cubit<PremiumState> {
 
       final reqs = await _premiumRepository.getRequestsByUser(uid);
       if (isClosed) return;
-      emit(state.copyWith(
-        status: PremiumStatus.success,
-        userId: uid,
-        requests: reqs,
-        lastSubmittedRequestId: id,
-      ));
+      emit(
+        state.copyWith(
+          status: PremiumStatus.success,
+          userId: uid,
+          requests: reqs,
+          lastSubmittedRequestId: id,
+        ),
+      );
     } catch (_) {
       if (isClosed) return;
-      emit(state.copyWith(
-        status: PremiumStatus.failure,
-        errorCode: PremiumErrorCode.submitFailed,
-      ));
+      emit(
+        state.copyWith(
+          status: PremiumStatus.failure,
+          errorCode: PremiumErrorCode.submitFailed,
+        ),
+      );
     }
   }
 

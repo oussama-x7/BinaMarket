@@ -166,7 +166,6 @@ class _LanguageOption extends StatelessWidget {
   final VoidCallback onTap;
 
   const _LanguageOption({
-    super.key,
     required this.label,
     required this.subtitle,
     required this.code,

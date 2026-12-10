@@ -37,7 +37,8 @@ class ProfileScreen extends StatefulWidget {
     required String wilayaLabel,
     required String commune,
     dynamic profileImage,
-  })? onProfileUpdated;
+  })?
+  onProfileUpdated;
 
   const ProfileScreen({
     super.key,
@@ -112,9 +113,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _logic.onEditProfile();
     await Navigator.push<void>(
       context,
-      MaterialPageRoute(
-        builder: (_) => const InformationPersonalScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const InformationPersonalScreen()),
     );
   }
 
@@ -133,13 +132,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           final parsedCode = int.tryParse(codeStr);
           if (user != null) {
             context.read<ProfileCubit>().updateProfile(
-                  name: user.name,
-                  email: user.email ?? '',
-                  phone: user.phone ?? '',
-                  wilayaCode: parsedCode,
-                  address: user.address,
-                  profileImagePath: user.profileImagePath,
-                );
+              name: user.name,
+              email: user.email ?? '',
+              phone: user.phone ?? '',
+              wilayaCode: parsedCode,
+              address: user.address,
+              profileImagePath: user.profileImagePath,
+            );
           }
         },
       ),
@@ -166,7 +165,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             final phone = user?.phone ?? widget.initialPhone;
             final wilayaLabel =
                 _wilayaLabelByCode[user?.wilayaCode] ?? widget.initialWilaya;
-            final profileImage = (user?.profileImagePath != null &&
+            final profileImage =
+                (user?.profileImagePath != null &&
                     user!.profileImagePath!.isNotEmpty)
                 ? File(user.profileImagePath!)
                 : null;
@@ -225,7 +225,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               subtitleWeight: FontWeight.w500,
                               trailing: _chevron,
                               showDivider: false,
-                              onTap: widget.onOrdersAndQuotes ??
+                              onTap:
+                                  widget.onOrdersAndQuotes ??
                                   _logic.onOrdersAndQuotes,
                             ),
                           ],
@@ -262,7 +263,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFFDBCD),
+                                      color: const Color(0x0fffdbcd),
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: Text(

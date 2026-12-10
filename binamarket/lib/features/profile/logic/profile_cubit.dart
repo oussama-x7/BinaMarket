@@ -9,18 +9,19 @@ class ProfileCubit extends Cubit<ProfileState> {
   final LocationsRepository _locationsRepository;
 
   ProfileCubit({
-    required ProfileRepository profileRepository,
+    required this._profileRepository,
     required LocationsRepository locationsRepository,
-  })  : _profileRepository = profileRepository,
-        _locationsRepository = locationsRepository,
-        super(const ProfileState());
+  }) : _locationsRepository = locationsRepository,
+       super(const ProfileState());
 
   Future<void> init() async {
-    emit(state.copyWith(
-      status: ProfileStatus.loading,
-      action: ProfileAction.none,
-      errorCode: ProfileErrorCode.none,
-    ));
+    emit(
+      state.copyWith(
+        status: ProfileStatus.loading,
+        action: ProfileAction.none,
+        errorCode: ProfileErrorCode.none,
+      ),
+    );
     try {
       final user = await _profileRepository.getOrCreateDefaultUser();
       final communeName = await _resolveCommuneName(
@@ -28,19 +29,23 @@ class ProfileCubit extends Cubit<ProfileState> {
         communeId: user.communeId,
       );
       if (isClosed) return;
-      emit(state.copyWith(
-        status: ProfileStatus.success,
-        action: ProfileAction.loaded,
-        user: user,
-        communeName: communeName,
-        clearCommuneName: communeName == null,
-      ));
+      emit(
+        state.copyWith(
+          status: ProfileStatus.success,
+          action: ProfileAction.loaded,
+          user: user,
+          communeName: communeName,
+          clearCommuneName: communeName == null,
+        ),
+      );
     } catch (_) {
       if (isClosed) return;
-      emit(state.copyWith(
-        status: ProfileStatus.failure,
-        errorCode: ProfileErrorCode.loadFailed,
-      ));
+      emit(
+        state.copyWith(
+          status: ProfileStatus.failure,
+          errorCode: ProfileErrorCode.loadFailed,
+        ),
+      );
     }
   }
 
@@ -50,11 +55,13 @@ class ProfileCubit extends Cubit<ProfileState> {
     int? wilayaCode,
     String? communeName,
   }) async {
-    emit(state.copyWith(
-      status: ProfileStatus.loading,
-      action: ProfileAction.none,
-      errorCode: ProfileErrorCode.none,
-    ));
+    emit(
+      state.copyWith(
+        status: ProfileStatus.loading,
+        action: ProfileAction.none,
+        errorCode: ProfileErrorCode.none,
+      ),
+    );
     try {
       int? communeId;
       if (wilayaCode != null && communeName != null && communeName.isNotEmpty) {
@@ -72,26 +79,31 @@ class ProfileCubit extends Cubit<ProfileState> {
         wilayaCode: wilayaCode,
         communeId: communeId,
       );
-      final resolvedCommune = communeName ??
+      final resolvedCommune =
+          communeName ??
           await _resolveCommuneName(
             wilayaCode: user.wilayaCode,
             communeId: user.communeId,
           );
       if (isClosed) return;
-      emit(state.copyWith(
-        status: ProfileStatus.success,
-        action: ProfileAction.signedIn,
-        user: user,
-        communeName: resolvedCommune,
-        clearCommuneName: resolvedCommune == null,
-        isLoggedIn: true,
-      ));
+      emit(
+        state.copyWith(
+          status: ProfileStatus.success,
+          action: ProfileAction.signedIn,
+          user: user,
+          communeName: resolvedCommune,
+          clearCommuneName: resolvedCommune == null,
+          isLoggedIn: true,
+        ),
+      );
     } catch (_) {
       if (isClosed) return;
-      emit(state.copyWith(
-        status: ProfileStatus.failure,
-        errorCode: ProfileErrorCode.authFailed,
-      ));
+      emit(
+        state.copyWith(
+          status: ProfileStatus.failure,
+          errorCode: ProfileErrorCode.authFailed,
+        ),
+      );
     }
   }
 
@@ -104,11 +116,13 @@ class ProfileCubit extends Cubit<ProfileState> {
     String? address,
     String? profileImagePath,
   }) async {
-    emit(state.copyWith(
-      status: ProfileStatus.loading,
-      action: ProfileAction.none,
-      errorCode: ProfileErrorCode.none,
-    ));
+    emit(
+      state.copyWith(
+        status: ProfileStatus.loading,
+        action: ProfileAction.none,
+        errorCode: ProfileErrorCode.none,
+      ),
+    );
     try {
       final current =
           state.user ?? await _profileRepository.getOrCreateDefaultUser();
@@ -138,26 +152,31 @@ class ProfileCubit extends Cubit<ProfileState> {
       }
       final reloaded =
           (await _profileRepository.getById(current.id!)) ?? updatedModel;
-      final resolvedCommune = communeName ??
+      final resolvedCommune =
+          communeName ??
           await _resolveCommuneName(
             wilayaCode: reloaded.wilayaCode,
             communeId: reloaded.communeId,
           );
 
       if (isClosed) return;
-      emit(state.copyWith(
-        status: ProfileStatus.success,
-        action: ProfileAction.updated,
-        user: reloaded,
-        communeName: resolvedCommune,
-        clearCommuneName: resolvedCommune == null,
-      ));
+      emit(
+        state.copyWith(
+          status: ProfileStatus.success,
+          action: ProfileAction.updated,
+          user: reloaded,
+          communeName: resolvedCommune,
+          clearCommuneName: resolvedCommune == null,
+        ),
+      );
     } catch (_) {
       if (isClosed) return;
-      emit(state.copyWith(
-        status: ProfileStatus.failure,
-        errorCode: ProfileErrorCode.updateFailed,
-      ));
+      emit(
+        state.copyWith(
+          status: ProfileStatus.failure,
+          errorCode: ProfileErrorCode.updateFailed,
+        ),
+      );
     }
   }
 
@@ -166,10 +185,7 @@ class ProfileCubit extends Cubit<ProfileState> {
   }
 
   void logout() {
-    emit(state.copyWith(
-      isLoggedIn: false,
-      action: ProfileAction.loggedOut,
-    ));
+    emit(state.copyWith(isLoggedIn: false, action: ProfileAction.loggedOut));
   }
 
   Future<String?> _resolveCommuneName({
