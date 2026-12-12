@@ -392,5 +392,26 @@
   "errorSelectProject": "يرجى إنشاء مشروع أو اختياره أولاً.",
   "errorInvalidQuantity": "يجب أن تكون الكمية أكبر من 0.",
   "errorEmptyOrder": "لا يمكن إرسال طلب فارغ.",
-  "errorDeliveryUnavailable": "التوصيل المباشر غير متاح في هذه الولاية."
+  "errorDeliveryUnavailable": "التوصيل المباشر غير متاح في هذه الولاية.",
+
+  "authContinueWithGoogle": "المتابعة باستخدام Google",
+  "authContinueAsGuest": "المتابعة كضيف",
+  "authSmsTitle": "تأكيد رقم الهاتف",
+  "authSmsSubtitle": "أدخل رمز SMS المكون من 6 أرقام المرسل إلى {phone}.",
+  "authSmsCodeHint": "رمز من 6 أرقام",
+  "authSmsVerifyBtn": "تأكيد والمتابعة",
+  "authSmsResendBtn": "إعادة إرسال الرمز",
+  "authErrorInvalidEmail": "يرجى إدخال بريد إلكتروني صالح.",
+  "authErrorWeakPassword": "كلمة المرور ضعيفة جداً. استخدم 6 أحرف على الأقل.",
+  "authErrorEmailAlreadyInUse": "يوجد حساب مسجل بهذا البريد الإلكتروني بالفعل.",
+  "authErrorInvalidCredential": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+  "authErrorInvalidPhone": "أدخل رقم هاتف جزائري صالحاً (+213 أو 0...).",
+  "authErrorInvalidSmsCode": "رمز التحقق غير صحيح أو منتهي الصلاحية.",
+  "authErrorTooManyRequests": "محاولات كثيرة جداً. يرجى الانتظار والمحاولة لاحقاً.",
+  "authErrorNetwork": "خطأ في الشبكة. تحقق من اتصالك وحاول مجدداً.",
+  "authErrorCancelled": "تم إلغاء تسجيل الدخول.",
+  "authErrorGoogleNotConfigured": "تسجيل الدخول عبر Google غير مهيأ لهذا الإصدار.",
+  "authErrorRequiresRecentLogin": "لأسباب أمنية، يرجى تسجيل الخروج ثم تسجيل الدخول مجدداً قبل تغيير البريد أو رقم الهاتف.",
+  "authErrorCredentialAlreadyInUse": "رقم الهاتف أو البريد الإلكتروني مرتبط بحساب آخر بالفعل.",
+  "authEmailVerificationSent": "تم إرسال رسالة تأكيد إلى {email}. تحقق من بريدك لتأكيد التغيير."
 }

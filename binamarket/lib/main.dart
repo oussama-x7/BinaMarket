@@ -11,12 +11,16 @@ import 'package:binamarket/core/localization/locale_cubit.dart';
 import 'package:binamarket/core/localization/locale_state.dart';
 import 'package:binamarket/core/locations/locations_repository.dart';
 import 'package:binamarket/core/services/api_client.dart';
+import 'package:binamarket/core/services/auth_service.dart';
 import 'package:binamarket/core/services/fcm_service.dart';
+import 'package:binamarket/core/services/sentry_service.dart';
 import 'package:binamarket/l10n/app_localizations.dart';
 import 'package:binamarket/core/theme/colors.dart';
 import 'package:binamarket/core/theme/theme.dart';
 import 'package:binamarket/core/widgets/appHeader.dart';
 import 'package:binamarket/core/widgets/bottomNavBar.dart';
+import 'package:binamarket/features/auth/data/repositories/auth_repository.dart';
+import 'package:binamarket/features/auth/logic/auth_cubit.dart';
 import 'package:binamarket/features/auth/presentation/screens/loginScreen.dart';
 import 'package:binamarket/features/calculator/data/repositories/calculator_repository.dart';
 import 'package:binamarket/features/calculator/presentation/screens/calculator.dart';
@@ -49,8 +53,17 @@ Future<void> main() async {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   }
-  await FcmService.initializeCore();
-  runApp(const BinaMarketApp());
+  try {
+    await FcmService.initializeCore();
+  } catch (_) {
+    // Fall back gracefully if Firebase fails to initialize on startup.
+  }
+  await SentryService.initAndRun(() {
+    runApp(const BinaMarketApp());
+    if (SentryService.isTestMode) {
+      unawaited(SentryService.sendTestError());
+    }
+  });
 }
 
 class BinaMarketApp extends StatefulWidget {
@@ -63,6 +76,14 @@ class BinaMarketApp extends StatefulWidget {
 class _BinaMarketAppState extends State<BinaMarketApp>
     with WidgetsBindingObserver {
   final GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
+  bool _sessionRestored = false;
+
+  void _reloadUserScopedCubits(BuildContext ctx) {
+    unawaited(ctx.read<ProfileCubit>().init());
+    unawaited(ctx.read<ProjectsCubit>().init());
+    unawaited(ctx.read<NotificationsCubit>().loadNotifications());
+    unawaited(ctx.read<PremiumCubit>().loadPremium());
+  }
 
   @override
   void initState() {
@@ -134,16 +155,38 @@ class _BinaMarketAppState extends State<BinaMarketApp>
                 required String contact,
                 String? wilaya,
                 String? commune,
+                bool isFirebaseUser = false,
               }) {
-                final wilayaCode = wilaya != null
-                    ? int.tryParse(wilaya.split(' - ').first.trim())
-                    : null;
-                loginCtx.read<ProfileCubit>().signInOrRegister(
-                      name: name,
-                      contact: contact,
-                      wilayaCode: wilayaCode,
-                      communeName: commune,
-                    );
+                if (isFirebaseUser) {
+                  _reloadUserScopedCubits(loginCtx);
+                } else {
+                  final wilayaCode = wilaya != null
+                      ? int.tryParse(wilaya.split(' - ').first.trim())
+                      : null;
+                  unawaited(
+                    loginCtx
+                        .read<ProfileCubit>()
+                        .signInOrRegister(
+                          name: name,
+                          contact: contact,
+                          wilayaCode: wilayaCode,
+                          communeName: commune,
+                        )
+                        .then((_) {
+                          if (loginCtx.mounted) {
+                            unawaited(loginCtx.read<ProjectsCubit>().init());
+                            unawaited(
+                              loginCtx
+                                  .read<NotificationsCubit>()
+                                  .loadNotifications(),
+                            );
+                            unawaited(
+                              loginCtx.read<PremiumCubit>().loadPremium(),
+                            );
+                          }
+                        }),
+                  );
+                }
                 _navKey.currentState?.pushAndRemoveUntil<void>(
                   MaterialPageRoute<void>(
                     builder: (_) => MainAppShell(
@@ -159,6 +202,10 @@ class _BinaMarketAppState extends State<BinaMarketApp>
   }
 
   void _logoutToWelcome() {
+    final ctx = _navKey.currentContext;
+    if (ctx != null) {
+      unawaited(ctx.read<AuthCubit>().signOut());
+    }
     _navKey.currentState?.pushAndRemoveUntil<void>(
       MaterialPageRoute<void>(
         builder: (_) => WelcomeScreen(
@@ -206,11 +253,26 @@ class _BinaMarketAppState extends State<BinaMarketApp>
         RepositoryProvider<PremiumRepository>(
           create: (_) => PremiumRepository(),
         ),
+        RepositoryProvider<AuthService>(
+          create: (_) => FirebaseAuthService(),
+        ),
+        RepositoryProvider<AuthRepository>(
+          create: (ctx) => AuthRepository(
+            authService: ctx.read<AuthService>(),
+            profileRepository: ctx.read<ProfileRepository>(),
+            locationsRepository: ctx.read<LocationsRepository>(),
+          ),
+        ),
       ],
       child: MultiBlocProvider(
         providers: [
           BlocProvider<LocaleCubit>(
             create: (_) => LocaleCubit()..init(),
+          ),
+          BlocProvider<AuthCubit>(
+            create: (ctx) => AuthCubit(
+              authRepository: ctx.read<AuthRepository>(),
+            ),
           ),
           BlocProvider<ProfileCubit>(
             create: (ctx) => ProfileCubit(
@@ -257,24 +319,41 @@ class _BinaMarketAppState extends State<BinaMarketApp>
             unawaited(context.read<OrdersCubit>().loadCart());
           },
           child: BlocBuilder<LocaleCubit, LocaleState>(
-            builder: (context, localeState) => MaterialApp(
-              navigatorKey: _navKey,
-              debugShowCheckedModeBanner: false,
-              locale: localeState.locale,
-              supportedLocales: LocaleCubit.supportedLocales,
-              localizationsDelegates: const [
-                AppLocalizations.delegate,
-                GlobalMaterialLocalizations.delegate,
-                GlobalWidgetsLocalizations.delegate,
-                GlobalCupertinoLocalizations.delegate,
-              ],
-              onGenerateTitle: (ctx) => AppLocalizations.of(ctx).appTitle,
-              theme: AppTheme.light(),
-              home: WelcomeScreen(
-                onGetStarted: () => _openAuth(startOnRegister: true),
-                onLogin: () => _openAuth(startOnRegister: false),
-              ),
-            ),
+            builder: (context, localeState) {
+              final authRepo = context.read<AuthRepository>();
+              final isFirebaseLoggedIn =
+                  authRepo.isSupported && authRepo.currentUser != null;
+              if (isFirebaseLoggedIn && !_sessionRestored) {
+                _sessionRestored = true;
+                unawaited(
+                  authRepo.restoreSession().then((_) {
+                    if (context.mounted) {
+                      _reloadUserScopedCubits(context);
+                    }
+                  }),
+                );
+              }
+              return MaterialApp(
+                navigatorKey: _navKey,
+                debugShowCheckedModeBanner: false,
+                locale: localeState.locale,
+                supportedLocales: LocaleCubit.supportedLocales,
+                localizationsDelegates: const [
+                  AppLocalizations.delegate,
+                  GlobalMaterialLocalizations.delegate,
+                  GlobalWidgetsLocalizations.delegate,
+                  GlobalCupertinoLocalizations.delegate,
+                ],
+                onGenerateTitle: (ctx) => AppLocalizations.of(ctx).appTitle,
+                theme: AppTheme.light(),
+                home: isFirebaseLoggedIn
+                    ? MainAppShell(onLogout: _logoutToWelcome)
+                    : WelcomeScreen(
+                        onGetStarted: () => _openAuth(startOnRegister: true),
+                        onLogin: () => _openAuth(startOnRegister: false),
+                      ),
+              );
+            },
           ),
         ),
       ),

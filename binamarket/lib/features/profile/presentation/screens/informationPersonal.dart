@@ -5,6 +5,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:binamarket/core/theme/colors.dart';
 import 'package:binamarket/core/constants/algeria_wilayas.dart';
+import 'package:binamarket/core/services/auth_service.dart';
+import 'package:binamarket/features/auth/data/repositories/auth_repository.dart';
+import 'package:binamarket/features/auth/logic/auth_cubit.dart';
+import 'package:binamarket/features/auth/logic/auth_state.dart';
 import 'package:binamarket/features/profile/logic/informationPersonalLogic.dart';
 import 'package:binamarket/features/profile/logic/profile_cubit.dart';
 import 'package:binamarket/features/profile/logic/profile_state.dart';
@@ -40,12 +44,18 @@ class InformationPersonalScreen extends StatefulWidget {
 
 class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
   late final InformationPersonalLogic _logic;
+  late String _initialPhone;
+  late final String _initialEmail;
+  bool _smsSheetOpen = false;
+  bool _awaitingUpdateFlow = false;
 
   @override
   void initState() {
     super.initState();
     final profileState = context.read<ProfileCubit>().state;
     final user = profileState.user;
+    _initialPhone = (user != null ? (user.phone ?? '') : widget.initialPhone).trim();
+    _initialEmail = (user != null ? (user.email ?? '') : widget.initialEmail).trim();
     String? wilayaLabel = widget.initialWilayaLabel;
     if (wilayaLabel == null && user?.wilayaCode != null) {
       for (final w in algeriaWilayas) {
@@ -64,11 +74,12 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
 
     _logic = InformationPersonalLogic(
       initialFullName: user?.name ?? widget.initialFullName,
-      initialPhone: user?.phone ?? widget.initialPhone,
-      initialEmail: user?.email ?? widget.initialEmail,
-      initialAddress: user?.address ?? widget.initialAddress,
+      initialPhone: user != null ? (user.phone ?? '') : widget.initialPhone,
+      initialEmail: user != null ? (user.email ?? '') : widget.initialEmail,
+      initialAddress: user != null ? (user.address ?? '') : widget.initialAddress,
       initialWilayaLabel: wilayaLabel,
-      initialCommune: profileState.communeName ?? widget.initialCommune,
+      initialCommune:
+          user != null ? profileState.communeName : widget.initialCommune,
       initialProfileImage: imageFile,
     );
   }
@@ -79,12 +90,28 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
     super.dispose();
   }
 
-  void _onSave() {
-    if (!_logic.saveChanges()) return;
+  bool get _hasPhoneChanged {
+    final newPhone = _logic.phoneController.text.trim();
+    if (newPhone.isEmpty) return false;
+    final normNew = AuthRepository.normalizeDzPhone(newPhone);
+    final normOld = AuthRepository.normalizeDzPhone(_initialPhone);
+    if (normNew != null && normOld != null) {
+      return normNew != normOld;
+    }
+    return newPhone != _initialPhone;
+  }
+
+  bool get _hasEmailChanged {
+    final newEmail = _logic.emailController.text.trim();
+    if (newEmail.isEmpty) return false;
+    return newEmail.toLowerCase() != _initialEmail.toLowerCase();
+  }
+
+  void _saveProfileToDb({required String phone, required String email}) {
     context.read<ProfileCubit>().updateProfile(
           name: _logic.fullName,
-          email: _logic.emailController.text.trim(),
-          phone: _logic.phoneController.text.trim(),
+          email: email,
+          phone: phone,
           wilayaCode: int.tryParse(_logic.selectedWilaya.code),
           communeName: _logic.selectedCommune,
           address: _logic.addressController.text.trim(),
@@ -92,12 +119,225 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
         );
   }
 
+  void _onSave() {
+    if (!_logic.saveChanges()) return;
+    final authCubit = context.read<AuthCubit>();
+    final newPhone = _logic.phoneController.text.trim();
+    final newEmail = _logic.emailController.text.trim();
+
+    if (authCubit.isFirebaseUserSignedIn &&
+        (_hasPhoneChanged || _hasEmailChanged)) {
+      _awaitingUpdateFlow = true;
+      if (_hasPhoneChanged) {
+        authCubit.requestPhoneUpdate(newPhone);
+      } else {
+        authCubit.requestEmailUpdate(newEmail);
+      }
+      return;
+    }
+
+    _saveProfileToDb(phone: newPhone, email: newEmail);
+  }
+
+  void _showAuthErrorSnackBar(AuthFailureCode code) {
+    final l10n = AppLocalizations.of(context);
+    final message = switch (code) {
+      AuthFailureCode.invalidEmail => l10n.authErrorInvalidEmail,
+      AuthFailureCode.weakPassword => l10n.authErrorWeakPassword,
+      AuthFailureCode.emailAlreadyInUse => l10n.authErrorEmailAlreadyInUse,
+      AuthFailureCode.invalidCredential ||
+      AuthFailureCode.wrongPassword ||
+      AuthFailureCode.userNotFound => l10n.authErrorInvalidCredential,
+      AuthFailureCode.invalidPhoneNumber => l10n.authErrorInvalidPhone,
+      AuthFailureCode.invalidVerificationCode => l10n.authErrorInvalidSmsCode,
+      AuthFailureCode.tooManyRequests => l10n.authErrorTooManyRequests,
+      AuthFailureCode.networkError => l10n.authErrorNetwork,
+      AuthFailureCode.cancelled => l10n.authErrorCancelled,
+      AuthFailureCode.googleNotConfigured => l10n.authErrorGoogleNotConfigured,
+      AuthFailureCode.requiresRecentLogin => l10n.authErrorRequiresRecentLogin,
+      AuthFailureCode.credentialAlreadyInUse =>
+        l10n.authErrorCredentialAlreadyInUse,
+      AuthFailureCode.unsupportedPlatform ||
+      AuthFailureCode.unknown => l10n.errorGeneric,
+    };
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.mineral,
+          content: Text(message),
+        ),
+      );
+  }
+
+  Future<void> _openSmsCodeSheet(String phoneNumber) async {
+    if (_smsSheetOpen) return;
+    _smsSheetOpen = true;
+    final codeController = TextEditingController();
+    final l10n = AppLocalizations.of(context);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 24,
+            right: 24,
+            top: 24,
+            bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 24,
+          ),
+          child: BlocBuilder<AuthCubit, AuthState>(
+            builder: (ctx, authState) {
+              final loading = authState.status == AuthStatus.loading;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.authSmsTitle,
+                    style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
+                          color: AppColors.mineral,
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.authSmsSubtitle(phoneNumber),
+                    style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.muted,
+                        ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: codeController,
+                    keyboardType: TextInputType.number,
+                    maxLength: 6,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      labelText: l10n.authSmsCodeHint,
+                      counterText: '',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 48,
+                    child: FilledButton(
+                      onPressed: loading
+                          ? null
+                          : () {
+                              final code = codeController.text.trim();
+                              if (code.length < 4) return;
+                              ctx
+                                  .read<AuthCubit>()
+                                  .confirmPhoneUpdateSmsCode(code);
+                            },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.terracotta,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: loading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.white,
+                              ),
+                            )
+                          : Text(l10n.authSmsVerifyBtn),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: loading
+                        ? null
+                        : () => ctx
+                            .read<AuthCubit>()
+                            .resendPhoneUpdateSmsCode(),
+                    child: Text(l10n.authSmsResendBtn),
+                  ),
+                ],
+              );
+            },
+          ),
+        );
+      },
+    );
+
+    codeController.dispose();
+    _smsSheetOpen = false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
 
-    return BlocConsumer<ProfileCubit, ProfileState>(
+    return BlocListener<AuthCubit, AuthState>(
+      listenWhen: (prev, curr) =>
+          _awaitingUpdateFlow &&
+          (prev.status != curr.status || prev.errorCode != curr.errorCode),
+      listener: (context, authState) {
+        if (authState.status == AuthStatus.phoneUpdateSmsSent &&
+            authState.phoneNumber != null) {
+          _openSmsCodeSheet(authState.phoneNumber!);
+        } else if (authState.status == AuthStatus.phoneUpdated) {
+          if (_smsSheetOpen && Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          }
+          final updatedPhone =
+              authState.phoneNumber ?? _logic.phoneController.text.trim();
+          _initialPhone = updatedPhone;
+          _logic.phoneController.text = updatedPhone;
+          if (_hasEmailChanged) {
+            context
+                .read<AuthCubit>()
+                .requestEmailUpdate(_logic.emailController.text.trim());
+          } else {
+            _awaitingUpdateFlow = false;
+            _saveProfileToDb(phone: updatedPhone, email: _initialEmail);
+          }
+        } else if (authState.status == AuthStatus.emailVerificationSent) {
+          _awaitingUpdateFlow = false;
+          final sentTo =
+              authState.pendingEmail ?? _logic.emailController.text.trim();
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                behavior: SnackBarBehavior.floating,
+                backgroundColor: AppColors.mineral,
+                content: Text(l10n.authEmailVerificationSent(sentTo)),
+              ),
+            );
+          _saveProfileToDb(
+            phone: _initialPhone,
+            email: _initialEmail,
+          );
+        } else if (authState.status == AuthStatus.failure &&
+            authState.errorCode != null) {
+          if (authState.errorCode != AuthFailureCode.invalidVerificationCode) {
+            _awaitingUpdateFlow = false;
+            if (_smsSheetOpen && Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            }
+          }
+          _showAuthErrorSnackBar(authState.errorCode!);
+          context.read<AuthCubit>().clearError();
+        }
+      },
+      child: BlocConsumer<ProfileCubit, ProfileState>(
       listenWhen: (prev, curr) =>
           (curr.action == ProfileAction.updated &&
               prev.action != ProfileAction.updated) ||
@@ -323,6 +563,7 @@ class _InformationPersonalScreenState extends State<InformationPersonalScreen> {
       ),
     );
       },
+    ),
     );
   }
 

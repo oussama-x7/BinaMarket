@@ -1,24 +1,37 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:binamarket/core/constants/algeria_wilayas.dart';
 
 class LoginScreenLogic extends ChangeNotifier {
+  static bool get _isMobilePlatform =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
   final loginFormKey = GlobalKey<FormState>();
   final registerFormKey = GlobalKey<FormState>();
 
-  // Login controllers
+  // Login controllers (demo values pre-filled on desktop/web only)
   final loginIdentifierController = TextEditingController(
-    text: '0553 68 01 75',
+    text: _isMobilePlatform ? '' : '0553 68 01 75',
   );
-  final loginPasswordController = TextEditingController(text: 'BinaAlger2026');
+  final loginPasswordController = TextEditingController(
+    text: _isMobilePlatform ? '' : 'BinaAlger2026',
+  );
 
-  // Register controllers
-  final regFullNameController = TextEditingController(text: 'Oussama Bouziane');
-  final regContactController = TextEditingController(text: '0553680175');
-  final regPasswordController = TextEditingController(text: 'BinaAlger2026');
+  // Register controllers (demo values pre-filled on desktop/web only)
+  final regFullNameController = TextEditingController(
+    text: _isMobilePlatform ? '' : 'Oussama Bouziane',
+  );
+  final regContactController = TextEditingController(
+    text: _isMobilePlatform ? '' : '0553680175',
+  );
+  final regPasswordController = TextEditingController(
+    text: _isMobilePlatform ? '' : 'BinaAlger2026',
+  );
 
   bool _isLoginTab = true;
   bool _obscureLoginPassword = true;
@@ -30,9 +43,23 @@ class LoginScreenLogic extends ChangeNotifier {
 
   LoginScreenLogic({bool startOnRegister = false}) {
     _isLoginTab = !startOnRegister;
+    loginIdentifierController.addListener(notifyListeners);
+    regContactController.addListener(notifyListeners);
     regPasswordController.addListener(notifyListeners);
     _loadCommunes();
   }
+
+  static bool _looksLikePhone(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty || trimmed.contains('@')) return false;
+    return RegExp(r'^[+0-9\s\-()]+$').hasMatch(trimmed);
+  }
+
+  bool get isLoginPhoneMode =>
+      _isMobilePlatform && _looksLikePhone(loginIdentifierController.text);
+
+  bool get isRegisterPhoneMode =>
+      _isMobilePlatform && _looksLikePhone(regContactController.text);
 
   bool get isLoginTab => _isLoginTab;
   bool get obscureLoginPassword => _obscureLoginPassword;

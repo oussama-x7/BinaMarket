@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:binamarket/core/database/db_constants.dart';
 import 'package:binamarket/core/database/db_helper.dart';
 import 'package:binamarket/core/services/api_client.dart';
+import 'package:binamarket/core/services/sentry_service.dart';
 import 'package:binamarket/features/store/data/models/store_product_model.dart';
 import 'package:binamarket/features/store/data/models/supplier_model.dart';
 
@@ -464,10 +465,11 @@ class StoreRepository {
         CatalogueSyncStatus.updated,
         version: serverVersion,
       );
-    } catch (e) {
+    } catch (e, stackTrace) {
       if (kDebugMode) {
         debugPrint('StoreRepository.syncCatalogueFromBackend failed: $e');
       }
+      await SentryService.captureException(e, stackTrace: stackTrace);
       return const CatalogueSyncResult(CatalogueSyncStatus.failed);
     }
   }

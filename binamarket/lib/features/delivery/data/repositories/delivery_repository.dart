@@ -4,6 +4,7 @@ import 'package:binamarket/core/database/db_constants.dart';
 import 'package:binamarket/core/database/db_helper.dart';
 import 'package:binamarket/core/locations/locations_repository.dart';
 import 'package:binamarket/core/services/api_client.dart';
+import 'package:binamarket/core/services/sentry_service.dart';
 import 'package:binamarket/features/delivery/data/models/order_item_model.dart';
 import 'package:binamarket/features/delivery/data/models/order_model.dart';
 
@@ -389,8 +390,9 @@ class DeliveryRepository {
         return true;
       }
       return false;
-    } catch (e) {
+    } catch (e, stackTrace) {
       debugPrint('DeliveryRepository.syncOrderToBackend($orderId) failed: $e');
+      await SentryService.captureException(e, stackTrace: stackTrace);
       return false;
     }
   }
@@ -414,8 +416,9 @@ class DeliveryRepository {
         }
       }
       return syncedCount;
-    } catch (e) {
+    } catch (e, stackTrace) {
       debugPrint('DeliveryRepository.retryUnsyncedPlacedOrders failed: $e');
+      await SentryService.captureException(e, stackTrace: stackTrace);
       return 0;
     }
   }

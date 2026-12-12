@@ -4,9 +4,14 @@ import 'package:binamarket/features/profile/data/models/profile_model.dart';
 
 class ProfileRepository {
   final DbHelper _dbHelper;
+  int? _activeUserId;
 
   ProfileRepository({DbHelper? dbHelper})
       : _dbHelper = dbHelper ?? DbHelper.instance;
+
+  void clearActiveUser() {
+    _activeUserId = null;
+  }
 
   Future<List<UserModel>> getAll() async {
     final db = await _dbHelper.database;
@@ -67,6 +72,17 @@ class ProfileRepository {
   }) async {
     final db = await _dbHelper.database;
     return db.transaction((txn) async {
+      if (_activeUserId != null) {
+        final byActive = await txn.query(
+          DbTables.users,
+          where: '${UserCols.id} = ?',
+          whereArgs: [_activeUserId],
+          limit: 1,
+        );
+        if (byActive.isNotEmpty) {
+          return UserModel.fromMap(byActive.first);
+        }
+      }
       final byEmail = await txn.query(
         DbTables.users,
         where: '${UserCols.email} = ?',
@@ -99,18 +115,68 @@ class ProfileRepository {
 
   /// Upserts the local cached profile after LoginScreen authentication.
   /// Never stores passwords.
-  // TODO: replace local upsert with real backend authentication
+  ///
+  /// When [remoteId] is provided, each Firebase `uid` maps to its own local
+  /// `users` row so projects, notifications, and profile fields stay isolated
+  /// per account.
   Future<UserModel> upsertFromAuth({
+    String? remoteId,
     required String name,
     required String contact,
     int? wilayaCode,
     int? communeId,
+    String? photoUrl,
   }) async {
-    final existing = await getOrCreateDefaultUser();
+    final trimmedRemoteId = remoteId?.trim();
+    final hasIncomingUid =
+        trimmedRemoteId != null && trimmedRemoteId.isNotEmpty;
     final trimmedName = name.trim();
     final trimmedContact = contact.trim();
     final isEmail = trimmedContact.contains('@');
 
+    if (hasIncomingUid) {
+      final db = await _dbHelper.database;
+      final rows = await db.query(
+        DbTables.users,
+        where: '${UserCols.remoteId} = ?',
+        whereArgs: [trimmedRemoteId],
+        limit: 1,
+      );
+
+      if (rows.isNotEmpty) {
+        final existing = UserModel.fromMap(rows.first);
+        final updated = existing.copyWith(
+          remoteId: trimmedRemoteId,
+          name: trimmedName.isNotEmpty ? trimmedName : existing.name,
+          email: isEmail ? trimmedContact : existing.email,
+          phone: (!isEmail && trimmedContact.isNotEmpty)
+              ? trimmedContact
+              : existing.phone,
+          wilayaCode: wilayaCode ?? existing.wilayaCode,
+          communeId: communeId ?? existing.communeId,
+          profileImagePath: photoUrl ?? existing.profileImagePath,
+        );
+        await update(updated);
+        _activeUserId = existing.id;
+        return (await getById(existing.id!)) ?? updated;
+      }
+
+      final created = UserModel(
+        remoteId: trimmedRemoteId,
+        name: trimmedName.isNotEmpty ? trimmedName : 'BinaMarket User',
+        email: isEmail ? trimmedContact : null,
+        phone: (!isEmail && trimmedContact.isNotEmpty) ? trimmedContact : null,
+        wilayaCode: wilayaCode,
+        communeId: communeId,
+        profileImagePath: photoUrl,
+        createdAt: DateTime.now().toIso8601String(),
+      );
+      final newId = await insert(created);
+      _activeUserId = newId;
+      return (await getById(newId)) ?? created.copyWith(id: newId);
+    }
+
+    final existing = await getOrCreateDefaultUser();
     final updated = existing.copyWith(
       name: trimmedName.isNotEmpty ? trimmedName : existing.name,
       email: isEmail ? trimmedContact : existing.email,
@@ -119,8 +185,10 @@ class ProfileRepository {
           : existing.phone,
       wilayaCode: wilayaCode ?? existing.wilayaCode,
       communeId: communeId ?? existing.communeId,
+      profileImagePath: photoUrl ?? existing.profileImagePath,
     );
     await update(updated);
+    _activeUserId = existing.id;
     return (await getById(existing.id!)) ?? updated;
   }
 }

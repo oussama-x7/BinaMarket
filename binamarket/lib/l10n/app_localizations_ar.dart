@@ -1197,4 +1197,77 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get errorDeliveryUnavailable =>
       'التوصيل المباشر غير متاح في هذه الولاية.';
+
+  @override
+  String get authContinueWithGoogle => 'المتابعة باستخدام Google';
+
+  @override
+  String get authContinueAsGuest => 'المتابعة كضيف';
+
+  @override
+  String get authSmsTitle => 'تأكيد رقم الهاتف';
+
+  @override
+  String authSmsSubtitle(String phone) {
+    return 'أدخل رمز SMS المكون من 6 أرقام المرسل إلى $phone.';
+  }
+
+  @override
+  String get authSmsCodeHint => 'رمز من 6 أرقام';
+
+  @override
+  String get authSmsVerifyBtn => 'تأكيد والمتابعة';
+
+  @override
+  String get authSmsResendBtn => 'إعادة إرسال الرمز';
+
+  @override
+  String get authErrorInvalidEmail => 'يرجى إدخال بريد إلكتروني صالح.';
+
+  @override
+  String get authErrorWeakPassword =>
+      'كلمة المرور ضعيفة جداً. استخدم 6 أحرف على الأقل.';
+
+  @override
+  String get authErrorEmailAlreadyInUse =>
+      'يوجد حساب مسجل بهذا البريد الإلكتروني بالفعل.';
+
+  @override
+  String get authErrorInvalidCredential =>
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+
+  @override
+  String get authErrorInvalidPhone =>
+      'أدخل رقم هاتف جزائري صالحاً (+213 أو 0...).';
+
+  @override
+  String get authErrorInvalidSmsCode =>
+      'رمز التحقق غير صحيح أو منتهي الصلاحية.';
+
+  @override
+  String get authErrorTooManyRequests =>
+      'محاولات كثيرة جداً. يرجى الانتظار والمحاولة لاحقاً.';
+
+  @override
+  String get authErrorNetwork => 'خطأ في الشبكة. تحقق من اتصالك وحاول مجدداً.';
+
+  @override
+  String get authErrorCancelled => 'تم إلغاء تسجيل الدخول.';
+
+  @override
+  String get authErrorGoogleNotConfigured =>
+      'تسجيل الدخول عبر Google غير مهيأ لهذا الإصدار.';
+
+  @override
+  String get authErrorRequiresRecentLogin =>
+      'لأسباب أمنية، يرجى تسجيل الخروج ثم تسجيل الدخول مجدداً قبل تغيير البريد أو رقم الهاتف.';
+
+  @override
+  String get authErrorCredentialAlreadyInUse =>
+      'رقم الهاتف أو البريد الإلكتروني مرتبط بحساب آخر بالفعل.';
+
+  @override
+  String authEmailVerificationSent(String email) {
+    return 'تم إرسال رسالة تأكيد إلى $email. تحقق من بريدك لتأكيد التغيير.';
+  }
 }
