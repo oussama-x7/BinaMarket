@@ -392,5 +392,26 @@
   "errorSelectProject": "Veuillez d'abord créer ou sélectionner un projet.",
   "errorInvalidQuantity": "La quantité doit être supérieure à 0.",
   "errorEmptyOrder": "Impossible de passer une commande vide.",
-  "errorDeliveryUnavailable": "La livraison directe n'est pas disponible dans cette wilaya."
+  "errorDeliveryUnavailable": "La livraison directe n'est pas disponible dans cette wilaya.",
+
+  "authContinueWithGoogle": "Continuer avec Google",
+  "authContinueAsGuest": "Continuer en tant qu'invité",
+  "authSmsTitle": "Vérifier le numéro",
+  "authSmsSubtitle": "Entrez le code SMS à 6 chiffres envoyé au {phone}.",
+  "authSmsCodeHint": "Code à 6 chiffres",
+  "authSmsVerifyBtn": "Vérifier et continuer",
+  "authSmsResendBtn": "Renvoyer le code",
+  "authErrorInvalidEmail": "Veuillez entrer une adresse e-mail valide.",
+  "authErrorWeakPassword": "Mot de passe trop faible (6 caractères minimum).",
+  "authErrorEmailAlreadyInUse": "Un compte existe déjà avec cet e-mail.",
+  "authErrorInvalidCredential": "E-mail ou mot de passe incorrect.",
+  "authErrorInvalidPhone": "Entrez un numéro algérien valide (+213 ou 0...).",
+  "authErrorInvalidSmsCode": "Code SMS incorrect ou expiré.",
+  "authErrorTooManyRequests": "Trop de tentatives. Veuillez patienter avant de réessayer.",
+  "authErrorNetwork": "Erreur réseau. Vérifiez votre connexion.",
+  "authErrorCancelled": "Connexion annulée.",
+  "authErrorGoogleNotConfigured": "La connexion Google n'est pas configurée pour cette version.",
+  "authErrorRequiresRecentLogin": "Par sécurité, veuillez vous déconnecter puis vous reconnecter avant de modifier votre e-mail ou numéro.",
+  "authErrorCredentialAlreadyInUse": "Ce numéro de téléphone ou cet e-mail est déjà associé à un autre compte.",
+  "authEmailVerificationSent": "Un e-mail de confirmation a été envoyé à {email}. Vérifiez votre boîte de réception."
 }

@@ -60,24 +60,30 @@ class UserModel {
     String? remoteId,
     String? name,
     String? email,
+    bool clearEmail = false,
     String? phone,
+    bool clearPhone = false,
     int? wilayaCode,
+    bool clearWilayaCode = false,
     int? communeId,
     bool clearCommuneId = false,
     String? address,
     String? profileImagePath,
+    bool clearProfileImagePath = false,
     String? createdAt,
   }) {
     return UserModel(
       id: id ?? this.id,
       remoteId: remoteId ?? this.remoteId,
       name: name ?? this.name,
-      email: email ?? this.email,
-      phone: phone ?? this.phone,
-      wilayaCode: wilayaCode ?? this.wilayaCode,
+      email: clearEmail ? null : (email ?? this.email),
+      phone: clearPhone ? null : (phone ?? this.phone),
+      wilayaCode: clearWilayaCode ? null : (wilayaCode ?? this.wilayaCode),
       communeId: clearCommuneId ? null : (communeId ?? this.communeId),
       address: address ?? this.address,
-      profileImagePath: profileImagePath ?? this.profileImagePath,
+      profileImagePath: clearProfileImagePath
+          ? null
+          : (profileImagePath ?? this.profileImagePath),
       createdAt: createdAt ?? this.createdAt,
     );
   }

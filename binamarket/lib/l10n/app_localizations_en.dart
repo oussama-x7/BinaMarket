@@ -1207,4 +1207,77 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorDeliveryUnavailable =>
       'Direct delivery is not available in this wilaya.';
+
+  @override
+  String get authContinueWithGoogle => 'Continue with Google';
+
+  @override
+  String get authContinueAsGuest => 'Continue as guest';
+
+  @override
+  String get authSmsTitle => 'Verify phone number';
+
+  @override
+  String authSmsSubtitle(String phone) {
+    return 'Enter the 6-digit SMS code sent to $phone.';
+  }
+
+  @override
+  String get authSmsCodeHint => '6-digit code';
+
+  @override
+  String get authSmsVerifyBtn => 'Verify & Continue';
+
+  @override
+  String get authSmsResendBtn => 'Resend code';
+
+  @override
+  String get authErrorInvalidEmail => 'Please enter a valid email address.';
+
+  @override
+  String get authErrorWeakPassword =>
+      'Password is too weak. Use at least 6 characters.';
+
+  @override
+  String get authErrorEmailAlreadyInUse =>
+      'An account already exists for this email.';
+
+  @override
+  String get authErrorInvalidCredential => 'Incorrect email or password.';
+
+  @override
+  String get authErrorInvalidPhone =>
+      'Enter a valid Algerian phone number (+213 or 0...).';
+
+  @override
+  String get authErrorInvalidSmsCode =>
+      'Incorrect or expired SMS verification code.';
+
+  @override
+  String get authErrorTooManyRequests =>
+      'Too many attempts. Please wait a moment and try again.';
+
+  @override
+  String get authErrorNetwork =>
+      'Network error. Check your connection and try again.';
+
+  @override
+  String get authErrorCancelled => 'Sign-in was cancelled.';
+
+  @override
+  String get authErrorGoogleNotConfigured =>
+      'Google Sign-In is not configured for this build.';
+
+  @override
+  String get authErrorRequiresRecentLogin =>
+      'For security, please sign out and sign in again before changing your email or phone.';
+
+  @override
+  String get authErrorCredentialAlreadyInUse =>
+      'This phone number or email is already linked to another account.';
+
+  @override
+  String authEmailVerificationSent(String email) {
+    return 'Verification email sent to $email. Check your inbox to confirm the change.';
+  }
 }

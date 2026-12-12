@@ -1214,4 +1214,76 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get errorDeliveryUnavailable =>
       'La livraison directe n\'est pas disponible dans cette wilaya.';
+
+  @override
+  String get authContinueWithGoogle => 'Continuer avec Google';
+
+  @override
+  String get authContinueAsGuest => 'Continuer en tant qu\'invité';
+
+  @override
+  String get authSmsTitle => 'Vérifier le numéro';
+
+  @override
+  String authSmsSubtitle(String phone) {
+    return 'Entrez le code SMS à 6 chiffres envoyé au $phone.';
+  }
+
+  @override
+  String get authSmsCodeHint => 'Code à 6 chiffres';
+
+  @override
+  String get authSmsVerifyBtn => 'Vérifier et continuer';
+
+  @override
+  String get authSmsResendBtn => 'Renvoyer le code';
+
+  @override
+  String get authErrorInvalidEmail =>
+      'Veuillez entrer une adresse e-mail valide.';
+
+  @override
+  String get authErrorWeakPassword =>
+      'Mot de passe trop faible (6 caractères minimum).';
+
+  @override
+  String get authErrorEmailAlreadyInUse =>
+      'Un compte existe déjà avec cet e-mail.';
+
+  @override
+  String get authErrorInvalidCredential => 'E-mail ou mot de passe incorrect.';
+
+  @override
+  String get authErrorInvalidPhone =>
+      'Entrez un numéro algérien valide (+213 ou 0...).';
+
+  @override
+  String get authErrorInvalidSmsCode => 'Code SMS incorrect ou expiré.';
+
+  @override
+  String get authErrorTooManyRequests =>
+      'Trop de tentatives. Veuillez patienter avant de réessayer.';
+
+  @override
+  String get authErrorNetwork => 'Erreur réseau. Vérifiez votre connexion.';
+
+  @override
+  String get authErrorCancelled => 'Connexion annulée.';
+
+  @override
+  String get authErrorGoogleNotConfigured =>
+      'La connexion Google n\'est pas configurée pour cette version.';
+
+  @override
+  String get authErrorRequiresRecentLogin =>
+      'Par sécurité, veuillez vous déconnecter puis vous reconnecter avant de modifier votre e-mail ou numéro.';
+
+  @override
+  String get authErrorCredentialAlreadyInUse =>
+      'Ce numéro de téléphone ou cet e-mail est déjà associé à un autre compte.';
+
+  @override
+  String authEmailVerificationSent(String email) {
+    return 'Un e-mail de confirmation a été envoyé à $email. Vérifiez votre boîte de réception.';
+  }
 }

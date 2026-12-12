@@ -2307,6 +2307,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Direct delivery is not available in this wilaya.'**
   String get errorDeliveryUnavailable;
+
+  /// No description provided for @authContinueWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get authContinueWithGoogle;
+
+  /// No description provided for @authContinueAsGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue as guest'**
+  String get authContinueAsGuest;
+
+  /// No description provided for @authSmsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify phone number'**
+  String get authSmsTitle;
+
+  /// No description provided for @authSmsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit SMS code sent to {phone}.'**
+  String authSmsSubtitle(String phone);
+
+  /// No description provided for @authSmsCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get authSmsCodeHint;
+
+  /// No description provided for @authSmsVerifyBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify & Continue'**
+  String get authSmsVerifyBtn;
+
+  /// No description provided for @authSmsResendBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get authSmsResendBtn;
+
+  /// No description provided for @authErrorInvalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid email address.'**
+  String get authErrorInvalidEmail;
+
+  /// No description provided for @authErrorWeakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password is too weak. Use at least 6 characters.'**
+  String get authErrorWeakPassword;
+
+  /// No description provided for @authErrorEmailAlreadyInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'An account already exists for this email.'**
+  String get authErrorEmailAlreadyInUse;
+
+  /// No description provided for @authErrorInvalidCredential.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect email or password.'**
+  String get authErrorInvalidCredential;
+
+  /// No description provided for @authErrorInvalidPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid Algerian phone number (+213 or 0...).'**
+  String get authErrorInvalidPhone;
+
+  /// No description provided for @authErrorInvalidSmsCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect or expired SMS verification code.'**
+  String get authErrorInvalidSmsCode;
+
+  /// No description provided for @authErrorTooManyRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please wait a moment and try again.'**
+  String get authErrorTooManyRequests;
+
+  /// No description provided for @authErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network error. Check your connection and try again.'**
+  String get authErrorNetwork;
+
+  /// No description provided for @authErrorCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in was cancelled.'**
+  String get authErrorCancelled;
+
+  /// No description provided for @authErrorGoogleNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Sign-In is not configured for this build.'**
+  String get authErrorGoogleNotConfigured;
+
+  /// No description provided for @authErrorRequiresRecentLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'For security, please sign out and sign in again before changing your email or phone.'**
+  String get authErrorRequiresRecentLogin;
+
+  /// No description provided for @authErrorCredentialAlreadyInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone number or email is already linked to another account.'**
+  String get authErrorCredentialAlreadyInUse;
+
+  /// No description provided for @authEmailVerificationSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification email sent to {email}. Check your inbox to confirm the change.'**
+  String authEmailVerificationSent(String email);
 }
 
 class _AppLocalizationsDelegate

@@ -162,9 +162,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           builder: (context, profileState) {
             final user = profileState.user;
             final fullName = user?.name ?? widget.initialFullName;
-            final phone = user?.phone ?? widget.initialPhone;
-            final wilayaLabel =
-                _wilayaLabelByCode[user?.wilayaCode] ?? widget.initialWilaya;
+            final phone = user != null ? (user.phone ?? '') : widget.initialPhone;
+            final wilayaLabel = user != null
+                ? (_wilayaLabelByCode[user.wilayaCode] ?? '')
+                : widget.initialWilaya;
             final profileImage =
                 (user?.profileImagePath != null &&
                     user!.profileImagePath!.isNotEmpty)

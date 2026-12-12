@@ -521,5 +521,36 @@
   "errorSelectProject": "Please create or select a project first.",
   "errorInvalidQuantity": "Quantity must be greater than 0.",
   "errorEmptyOrder": "Cannot place an empty order.",
-  "errorDeliveryUnavailable": "Direct delivery is not available in this wilaya."
+  "errorDeliveryUnavailable": "Direct delivery is not available in this wilaya.",
+
+  "authContinueWithGoogle": "Continue with Google",
+  "authContinueAsGuest": "Continue as guest",
+  "authSmsTitle": "Verify phone number",
+  "authSmsSubtitle": "Enter the 6-digit SMS code sent to {phone}.",
+  "@authSmsSubtitle": {
+    "placeholders": {
+      "phone": {"type": "String"}
+    }
+  },
+  "authSmsCodeHint": "6-digit code",
+  "authSmsVerifyBtn": "Verify & Continue",
+  "authSmsResendBtn": "Resend code",
+  "authErrorInvalidEmail": "Please enter a valid email address.",
+  "authErrorWeakPassword": "Password is too weak. Use at least 6 characters.",
+  "authErrorEmailAlreadyInUse": "An account already exists for this email.",
+  "authErrorInvalidCredential": "Incorrect email or password.",
+  "authErrorInvalidPhone": "Enter a valid Algerian phone number (+213 or 0...).",
+  "authErrorInvalidSmsCode": "Incorrect or expired SMS verification code.",
+  "authErrorTooManyRequests": "Too many attempts. Please wait a moment and try again.",
+  "authErrorNetwork": "Network error. Check your connection and try again.",
+  "authErrorCancelled": "Sign-in was cancelled.",
+  "authErrorGoogleNotConfigured": "Google Sign-In is not configured for this build.",
+  "authErrorRequiresRecentLogin": "For security, please sign out and sign in again before changing your email or phone.",
+  "authErrorCredentialAlreadyInUse": "This phone number or email is already linked to another account.",
+  "authEmailVerificationSent": "Verification email sent to {email}. Check your inbox to confirm the change.",
+  "@authEmailVerificationSent": {
+    "placeholders": {
+      "email": {"type": "String"}
+    }
+  }
 }
